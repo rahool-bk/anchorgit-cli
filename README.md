@@ -64,10 +64,27 @@ Log architectural trade-offs or steering decisions directly alongside your worki
 ```bash
 anchor decide "Refactored auth token rotation to use Redis instead of in-memory store"
 ```
-
 ---
 
-### 💡 When to Notarize (`anchor decide`)
+## 🔄 How AnchorGit Fits Into Your Workflow
+
+AnchorGit is designed to sit unobtrusively inside your daily development loop. It captures human architectural rationale alongside active code changes **before** code leaves your machine.
+
+### The Developer Lifecycle
+
+```text
+┌─────────────────────────────────────────────────────────────────────────────────────────┐
+│                              LOCAL-FIRST DEVELOPER LOOP                                │
+└─────────────────────────────────────────────────────────────────────────────────────────┘
+
+  1. Write & Refactor Code        2. Test & Notarize Rationale         3. Commit & Push
+   [ IDE / AI Coding ]    ──►      [ `anchor decide` ]       ──►   [ `git commit & push` ]
+  • AI generates refactor         • Captures active diff & files   • Code committed to Git
+  • Architecture altered          • Computes zero-knowledge SHA    • Signed decision synced
+                                  • Hardware HMAC signed             to Context Graph
+```
+
+### 💡 What to Notarize (`anchor decide`)
 
 Reserve `anchor decide` for high-leverage inflection points:
 
