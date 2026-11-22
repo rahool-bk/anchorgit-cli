@@ -1,18 +1,14 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import os from 'node:os';
-
-const LEDGER_PATH = path.join(os.homedir(), '.anchor', 'ledger.json');
+import { readLedger, linkPendingCommits, getResolvedDecisions } from '../core/ledger.js';
 
 export async function handleStandup() {
   try {
-    if (!fs.existsSync(LEDGER_PATH)) {
+    await linkPendingCommits();
+    const entries = getResolvedDecisions(readLedger());
+
+    if (entries.length === 0) {
       console.log('\n⚓ No decision history found. Run `anchor decide "..."` to start recording.');
       return;
     }
-
-    const rawData = fs.readFileSync(LEDGER_PATH, 'utf-8');
-    const entries = JSON.parse(rawData);
 
     // Filter decisions made in the last 24 hours
     const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
@@ -24,15 +20,18 @@ export async function handleStandup() {
     if (recent.length === 0) {
       console.log('   No architectural decisions notarized in the last 24 hours.');
       console.log('   Showing last 3 overall decisions:\n');
-      entries.slice(-3).forEach((e: any) => {
-        console.log(`   • [${e.commit_sha.substring(0, 7)}] ${e.decision_summary} (+${e.lines_added}/-${e.lines_deleted} LOC)`);
+      entries.slice(-3).forEach((e) => {
+        const sha = e.resolved_commit_sha === 'uncommitted' ? 'uncommitted' : e.resolved_commit_sha.substring(0, 7);
+        console.log(`   • [${sha}] ${e.decision_summary} (+${e.lines_added}/-${e.lines_deleted} LOC)`);
       });
       return;
     }
 
-    recent.forEach((e: any) => {
-      console.log(`   • [${e.commit_sha.substring(0, 7)}] ${e.decision_summary}`);
-      console.log(`     └─ Scope: +${e.lines_added} / -${e.lines_deleted} LOC | HMAC: ${e.hmac_signature.substring(0, 12)}...`);
+    recent.forEach((e) => {
+      const sha = e.resolved_commit_sha === 'uncommitted' ? 'uncommitted' : e.resolved_commit_sha.substring(0, 7);
+      const sig = (e.ed25519_signature || e.hmac_signature || '').substring(0, 12);
+      console.log(`   • [${sha}] ${e.decision_summary}`);
+      console.log(`     └─ Scope: +${e.lines_added} / -${e.lines_deleted} LOC | Sign: ${sig ? sig + '...' : 'none'}`);
     });
 
     console.log('═'.repeat(60));

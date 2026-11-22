@@ -1,127 +1,233 @@
+/**
+ * crypto.ts — Ed25519 workstation keypair and RFC 8785 (JCS) canonical signing.
+ *
+ * Key lifecycle:
+ *   1. `generateWorkstationKeypair()` — called once from `anchor pair`.
+ *      Generates an Ed25519 keypair, stores the private key in the OS keychain
+ *      (via keytar / OS Credential Store), and returns the public key (hex)
+ *      for registration with the server.
+ *
+ *   2. `canonicalizeJson(payload)` — produces a deterministic canonical JSON
+ *      byte stream conforming to RFC 8785 (JSON Canonicalization Scheme).
+ *      All fields (parent_record_hash, source, deliberation, patch_id, etc.)
+ *      are cryptographically bound under the signature.
+ *
+ *   3. `signPayload(canonicalPayload)` — signs the RFC 8785 canonical string
+ *      with the workstation private key. Returns a base64url Ed25519 signature.
+ *
+ *   4. `verifySignature(payload, sig, pubKey)` — verifies an Ed25519 signature
+ *      against the RFC 8785 canonical representation.
+ *
+ * Maintenance Note on `keytar`:
+ *   The atom/node-keytar project was archived by GitHub. AnchorGit currently
+ *   uses it for OS Keychain access on macOS, Windows Credential Manager, and Linux
+ *   SecretService. In a future release, this will be migrated to `@napi-rs/keyring`
+ *   (active Rust-backed NAPI binding) or direct platform CLI helpers.
+ */
+
 import crypto from 'node:crypto';
-import os from 'node:os';
-import { execSync } from 'node:child_process';
-import type { ProvenanceSource } from './config.js';
+
+// Lazy-load keytar so the module can be imported in environments where the
+// native addon hasn't been built.
+async function getKeytar() {
+  try {
+    return (await import('keytar')).default ?? (await import('keytar'));
+  } catch {
+    throw new Error(
+      'keytar native module not available. ' +
+      'Run `npm install keytar` and ensure native build tools are present.'
+    );
+  }
+}
+
+const KEYCHAIN_SERVICE = 'anchorgit-cli';
+const KEYCHAIN_ACCOUNT = 'workstation-private-key';
+
+// ---------------------------------------------------------------------------
+// RFC 8785 JSON Canonicalization Scheme (JCS) Implementation
+// ---------------------------------------------------------------------------
 
 /**
- * Extracts native hardware system UUID across operating systems.
- * Satisfies Claim 3: System machine identifier extraction from kernel layer.
+ * Serializes any JavaScript value into a deterministic canonical JSON string
+ * conforming to RFC 8785 (JSON Canonicalization Scheme).
+ *
+ * Key guarantees:
+ * - Object properties sorted lexicographically by UTF-16 code units.
+ * - Whitespace strictly omitted between tokens.
+ * - Numbers serialized according to ECMAScript standard specification.
+ * - Undefined object values omitted.
  */
-function getSystemMachineUuid(): string {
-  try {
-    const platform = os.platform();
-    if (platform === 'darwin') {
-      return execSync('ioreg -rd1 -c IOPlatformExpertDevice | grep IOPlatformUUID', { encoding: 'utf-8' })
-        .split('"')[3] || 'mac-fallback-uuid';
-    } else if (platform === 'win32') {
-      return execSync('wmic csproduct get uuid', { encoding: 'utf-8' })
-        .split('\n')[1]
-        .trim() || 'win-fallback-uuid';
-    } else if (platform === 'linux') {
-      return execSync('cat /etc/machine-id || cat /var/lib/dbus/machine-id', { encoding: 'utf-8' })
-        .trim() || 'linux-fallback-uuid';
-    }
-  } catch {
-    // Fallback gracefully if permission restricted
+export function canonicalizeJson(value: any): string {
+  if (value === null || typeof value !== 'object') {
+    return JSON.stringify(value);
   }
-  return 'anchor-generic-kernel-uuid';
+
+  if (Array.isArray(value)) {
+    const elements = value.map((el) => canonicalizeJson(el));
+    return `[${elements.join(',')}]`;
+  }
+
+  const sortedKeys = Object.keys(value).sort();
+  const pairs: string[] = [];
+
+  for (const k of sortedKeys) {
+    if (value[k] !== undefined) {
+      pairs.push(`${JSON.stringify(k)}:${canonicalizeJson(value[k])}`);
+    }
+  }
+
+  return `{${pairs.join(',')}}`;
 }
 
 /**
- * Generates a 256-bit hardware-derived secret key using PBKDF2.
- * Satisfies Claim 1 & 3: Hardware fingerprint key derivation.
+ * Builds the canonical string from a payload using RFC 8785 JSON Canonicalization.
  */
-export function getHardwareDerivedSecret(): Buffer {
-  const networkInterfaces = os.networkInterfaces();
-  const macAddresses: string[] = [];
+export function buildCanonicalString(payload: Record<string, any>): string {
+  return canonicalizeJson(payload);
+}
 
-  for (const name of Object.keys(networkInterfaces)) {
-    const interfaces = networkInterfaces[name];
-    if (interfaces) {
-      for (const net of interfaces) {
-        if (!net.internal && net.mac && net.mac !== '00:00:00:00:00:00') {
-          macAddresses.push(net.mac);
-        }
-      }
-    }
+// ---------------------------------------------------------------------------
+// Keypair generation
+// ---------------------------------------------------------------------------
+
+export interface WorkstationKeypair {
+  /** Hex-encoded Ed25519 public key — safe to register with the server. */
+  publicKeyHex: string;
+  /** Whether the private key was successfully stored in the OS keychain. */
+  keychainStored: boolean;
+  /** Fallback hex private key if OS keychain storage failed. */
+  fallbackPrivateKeyHex?: string;
+}
+
+/**
+ * Generates a new Ed25519 keypair for this workstation.
+ * The private key is stored in the OS keychain; the public key is returned
+ * so the caller can persist it in config and register it with the server.
+ *
+ * Call this exactly once from `anchor pair`.
+ */
+export async function generateWorkstationKeypair(): Promise<WorkstationKeypair> {
+  const { privateKey, publicKey } = crypto.generateKeyPairSync('ed25519');
+
+  const privateKeyDer = privateKey.export({ type: 'pkcs8', format: 'der' }) as Buffer;
+  const publicKeyDer  = publicKey.export({ type: 'spki',  format: 'der' }) as Buffer;
+
+  const privateKeyHex = privateKeyDer.toString('hex');
+  const publicKeyHex  = publicKeyDer.toString('hex');
+
+  let keychainStored = false;
+  try {
+    const keytar = await getKeytar();
+    await keytar.setPassword(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNT, privateKeyHex);
+    keychainStored = true;
+  } catch (err: any) {
+    process.stderr.write(
+      `[anchor:crypto] ⚠️  Could not store private key in OS keychain: ${err.message}\n` +
+      `  Falling back to config file storage (0600 permissions).\n`
+    );
   }
 
-  const primaryMac = macAddresses.sort()[0] || 'anchor-default-mac';
-  const cpus = os.cpus();
-  const cpuModel = cpus.length > 0 ? cpus[0].model : 'generic-cpu';
-  const machineUuid = getSystemMachineUuid();
+  // Best-effort: zero out the DER buffer immediately after use
+  privateKeyDer.fill(0);
 
-  const rawFingerprint = [
-    machineUuid,
-    primaryMac,
-    cpuModel,
-    os.arch(),
-    os.platform(),
-  ].join('::');
+  return {
+    publicKeyHex,
+    keychainStored,
+    fallbackPrivateKeyHex: keychainStored ? undefined : privateKeyHex,
+  };
+}
 
-  // Derive key via PBKDF2 with 100,000 iterations for cryptographic strength
-  return crypto.pbkdf2Sync(
-    rawFingerprint,
-    'anchorgit-hardware-salt-v1',
-    100000,
-    32,
-    'sha256'
+// ---------------------------------------------------------------------------
+// Private key retrieval (from keychain, with config-file fallback)
+// ---------------------------------------------------------------------------
+
+/**
+ * Retrieves the workstation private key.
+ * Tries the OS keychain first; falls back to the `privateKeyHex` field in
+ * ~/.anchor/config.json (populated when keychain was unavailable at pair time).
+ *
+ * Returns the PKCS8 DER buffer or throws if no key is found.
+ */
+async function loadPrivateKeyDer(explicitPrivateKeyHex?: string): Promise<Buffer> {
+  // 1. Explicit key parameter (e.g. in tests or direct config key)
+  if (explicitPrivateKeyHex) {
+    return Buffer.from(explicitPrivateKeyHex, 'hex');
+  }
+
+  // 2. OS keychain
+  try {
+    const keytar = await getKeytar();
+    const stored = await keytar.getPassword(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNT);
+    if (stored) {
+      return Buffer.from(stored, 'hex');
+    }
+  } catch {
+    // keytar unavailable
+  }
+
+  throw new Error(
+    'No workstation private key found in OS keychain or config.\n' +
+    'Run `anchor pair` to generate a keypair.'
   );
 }
 
-export interface SignaturePayloadInput {
-  decision_summary: string;
-  commit_sha: string;
-  branch: string;
-  lines_added: number;
-  lines_deleted: number;
-  diff_sha256: string;
-  timestamp: string;
-  /** Provenance tag — cryptographically bound to the HMAC signature. */
-  deliberation_source: ProvenanceSource;
-  /** Exact seconds recorded by the passive timer or declared by the user. */
-  deliberation_seconds: number;
-  affected_files?: string[];
+// ---------------------------------------------------------------------------
+// Signing & Verification (RFC 8785)
+// ---------------------------------------------------------------------------
+
+/**
+ * Signs an object payload using RFC 8785 JSON Canonicalization and Ed25519.
+ * Returns a base64url-encoded Ed25519 signature.
+ *
+ * @param payload              - Object to canonically serialize and sign.
+ * @param explicitPrivateKeyHex - Optional hex private key override.
+ */
+export async function signPayload(
+  payload: Record<string, any>,
+  explicitPrivateKeyHex?: string
+): Promise<string> {
+  const privateDer = await loadPrivateKeyDer(explicitPrivateKeyHex);
+
+  try {
+    const privateKey = crypto.createPrivateKey({ key: privateDer, format: 'der', type: 'pkcs8' });
+    const canonical = canonicalizeJson(payload);
+    const signature = crypto.sign(null, Buffer.from(canonical, 'utf-8'), privateKey);
+    return signature.toString('base64url');
+  } finally {
+    privateDer.fill(0);
+  }
 }
 
 /**
- * Computes a workstation-bound HMAC-SHA256 signature with in-memory buffer purging.
- * Satisfies Claim 1, 6 & 10: Zero-Knowledge memory processing & non-repudiable workstation signing.
+ * Verifies an Ed25519 signature over an object payload using RFC 8785 JCS.
  */
-export function computeHmacSignature(payload: SignaturePayloadInput): string {
-  const hardwareSecretBuffer = getHardwareDerivedSecret();
-  const workstationGuid = hardwareSecretBuffer.toString('hex').substring(0, 32);
-  const derivedKeyString = crypto
-    .createHash('sha256')
-    .update(`${workstationGuid}::anchorgit-hardware-salt-v1`)
-    .digest('hex');
+export function verifySignature(
+  payload: Record<string, any>,
+  signatureBase64url: string,
+  publicKeyHex: string
+): boolean {
+  try {
+    const publicKey = crypto.createPublicKey({
+      key: Buffer.from(publicKeyHex, 'hex'),
+      format: 'der',
+      type: 'spki',
+    });
+    const canonical = canonicalizeJson(payload);
+    return crypto.verify(
+      null,
+      Buffer.from(canonical, 'utf-8'),
+      publicKey,
+      Buffer.from(signatureBase64url, 'base64url')
+    );
+  } catch {
+    return false;
+  }
+}
 
-  const canonicalString = [
-    payload.commit_sha,
-    payload.branch,
-    payload.lines_added,
-    payload.lines_deleted,
-    payload.diff_sha256,
-    payload.decision_summary,
-    payload.timestamp,
-    // Provenance tag and duration are part of the signed canonical string.
-    // Changing either field post-sign will invalidate the HMAC.
-    payload.deliberation_source,
-    payload.deliberation_seconds,
-  ].join('|');
-
-  const canonicalBuffer = Buffer.from(canonicalString, 'utf-8');
-
-  // Compute HMAC signature using hardware-bound secret string
-  const signature = crypto
-    .createHmac('sha256', derivedKeyString)
-    .update(canonicalBuffer)
-    .digest('hex');
-
-  // 🔒 MEMORY PURGING (Patent Claim 10 Requirement)
-  // Overwrite sensitive key and input buffers in volatile RAM immediately
-  hardwareSecretBuffer.fill(0);
-  canonicalBuffer.fill(0);
-
-  return signature;
+/**
+ * Computes a SHA-256 hash of an object serialized via RFC 8785 JCS.
+ */
+export function computeJsonSha256(payload: Record<string, any>): string {
+  const canonical = canonicalizeJson(payload);
+  return crypto.createHash('sha256').update(canonical, 'utf-8').digest('hex');
 }

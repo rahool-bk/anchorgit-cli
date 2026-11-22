@@ -1,40 +1,75 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import os from 'node:os';
+import { readLedger, linkPendingCommits, verifyLedgerChain, LedgerRecord, CommitLinkRecord, DecisionRecord } from '../core/ledger.js';
 
-const LEDGER_PATH = path.join(os.homedir(), '.anchor', 'ledger.json');
-
-export function handleLog(): void {
-  if (!fs.existsSync(LEDGER_PATH)) {
-    console.log('\n⚓ No decision history found. Run `anchor decide "..."` to record your first decision.\n');
-    return;
-  }
-
+export async function handleLog(): Promise<void> {
   try {
-    const raw = fs.readFileSync(LEDGER_PATH, 'utf-8');
-    const entries = JSON.parse(raw);
+    // Check if any uncommitted decisions have since landed in git, and append signed link records
+    await linkPendingCommits();
+
+    const entries = readLedger();
 
     if (!Array.isArray(entries) || entries.length === 0) {
-      console.log('\n⚓ Decision ledger is empty.\n');
+      console.log('\n⚓ No decision history found. Run `anchor decide "..."` to record your first decision.\n');
       return;
     }
 
-    console.log(`\n⚓ AnchorGit Decision Ledger (${entries.length} entries):`);
+    const chainStatus = verifyLedgerChain(entries);
+
+    console.log(`\n⚓ AnchorGit Decision Ledger (${entries.length} records):`);
+    if (chainStatus.valid) {
+      console.log(`🔒 Chain Integrity: ✅ Tamper-evident hash chain valid (RFC 8785)`);
+    } else {
+      console.log(`🔒 Chain Integrity: ⚠️ ${chainStatus.reason}`);
+    }
     console.log('═'.repeat(70));
 
-    entries.forEach((e: any, idx: number) => {
-      const sha = e.commit_sha ? e.commit_sha.substring(0, 7) : 'N/A';
-      const date = e.timestamp ? new Date(e.timestamp).toLocaleString() : 'N/A';
-      const category = e.category || 'architecture';
-      const branch = e.branch || 'unknown';
-
-      console.log(`${idx + 1}. [${sha}] (${branch}) [${category}] - ${date}`);
-      console.log(`   Intent:    "${e.decision_summary}"`);
-      if (e.hmac_signature) {
-        console.log(`   HMAC Sign: ${e.hmac_signature.substring(0, 16)}... [Hardware Bound]`);
+    // Build link lookup
+    const linkMap = new Map<string, string>();
+    for (const r of entries) {
+      if (r.record_type === 'commit_link') {
+        const link = r as CommitLinkRecord;
+        linkMap.set(link.target_decision_id, link.commit_sha);
       }
-      if (e.diff_sha256) {
-        console.log(`   Diff Hash: SHA-256 (${e.diff_sha256.substring(0, 12)}...)`);
+    }
+
+    entries.forEach((e: LedgerRecord, idx: number) => {
+      const date = e.timestamp ? new Date(e.timestamp).toLocaleString() : 'N/A';
+      const sig = e.ed25519_signature || e.hmac_signature;
+      const storageTag = e.key_storage === 'file' ? ' [File: Weaker Assurance]' : '';
+
+      if (e.record_type === 'commit_link') {
+        const link = e as CommitLinkRecord;
+        console.log(`${idx + 1}. 🔗 [COMMIT LINK] -> ${link.commit_sha.substring(0, 7)} - ${date}`);
+        console.log(`   Target ID: ${link.target_decision_id}`);
+        console.log(`   Patch-ID:  ${link.target_patch_id.substring(0, 12)}...`);
+        if (sig) {
+          console.log(`   Sign:      ${sig.substring(0, 16)}... [Workstation Attestation]${storageTag}`);
+        }
+        if (e.record_hash) {
+          console.log(`   Chain:     ${e.record_hash.substring(0, 12)}... (parent: ${e.parent_record_hash.substring(0, 8)}...)`);
+        }
+      } else {
+        const d = e as DecisionRecord;
+        const linkedCommit = linkMap.get(d.id);
+        const shaDisplay = linkedCommit
+          ? `${linkedCommit.substring(0, 7)} (linked post-commit)`
+          : (d.commit_sha === 'uncommitted' ? 'uncommitted' : (d.commit_sha ? d.commit_sha.substring(0, 7) : 'N/A'));
+        const branch = d.branch || 'unknown';
+        const category = d.category || 'architecture';
+
+        console.log(`${idx + 1}. ⚓ [${shaDisplay}] (${branch}) [${category}] - ${date}`);
+        console.log(`   Intent:    "${d.decision_summary}"`);
+        if (sig) {
+          console.log(`   Sign:      ${sig.substring(0, 16)}... [Workstation Tamper-Evident]${storageTag}`);
+        }
+        if (d.patch_id) {
+          console.log(`   Patch-ID:  ${d.patch_id.substring(0, 12)}...`);
+        }
+        if (d.diff_sha256) {
+          console.log(`   Diff Hash: SHA-256 (${d.diff_sha256.substring(0, 12)}...)`);
+        }
+        if (d.record_hash) {
+          console.log(`   Chain:     ${d.record_hash.substring(0, 12)}... (parent: ${d.parent_record_hash.substring(0, 8)}...)`);
+        }
       }
       console.log('─'.repeat(70));
     });

@@ -1,7 +1,7 @@
 # ⚓ AnchorGit CLI (`anchorgit`)
 
 <p align="center">
-  <b>Local-first, zero-knowledge decision notary and human intent engine for Git workflows.</b>
+  <b>Local-first, tamper-evident workstation notarization and human intent engine for Git workflows.</b>
 </p>
 
 <p align="center">
@@ -17,7 +17,9 @@
 
 AI writes code at lightspeed. **AnchorGit proves why you built it.**
 
-Git records *what* changed in your source code. AnchorGit notarizes *why* it changed—attaching verifiable trade-off rationale, architectural intent, and hardware-bound HMAC signatures to your commits **without ever exposing your raw source code**.
+Git records *what* changed in your source code. AnchorGit notarizes *why* it changed—attaching tamper-evident trade-off rationale, architectural intent, and workstation-bound signatures to your commits **without ever exposing your raw source code**.
+
+> **Security model:** Signatures are workstation-local. They prove the record was produced on a specific machine and has not been altered since — they do not constitute third-party notarization or non-repudiation.
 
 ```
 +------------------+       +----------------------+       +-----------------------+
@@ -86,8 +88,8 @@ Reserve `anchor decide` for high-leverage inflection points:
 
 | Command | Usage | Description |
 | :--- | :--- | :--- |
-| **`pair`** | `anchor pair [api-key]` | Binds workstation hardware fingerprint locally or persists API credentials. |
-| **`decide`** | `anchor decide "<message>"` | Hashes local diffs, signs payload via hardware HMAC, and syncs log. |
+| **`pair`** | `anchor pair [api-key]` | Registers workstation identity locally or with the cloud. |
+| **`decide`** | `anchor decide "<message>"` | Hashes local diffs, signs payload via workstation keypair, and syncs log. |
 | **`log`** | `anchor log` | Displays formatted local decision ledger history. |
 | **`context`** | `anchor context [path]` | Displays recent architectural decisions for a file or project. |
 | **`pr`** | `anchor pr` | Generates a Markdown Pull Request Decision Brief for reviewers. |
@@ -104,13 +106,14 @@ Reserve `anchor decide` for high-leverage inflection points:
 
 ---
 
-## 🛡️ Enterprise Security & Zero-Knowledge Guarantee
+## 🛡️ Security Model & Tamper-Evidence Guarantee
 
-Built for security-conscious teams, CISOs, and enterprise compliance:
+Built for security-conscious teams and audit-aware developers:
 
 * **Zero Source Code Ingestion:** AnchorGit **never** reads, transmits, or stores raw source code or environment secrets.
 * **Local SHA-256 Hashing:** Diffs are parsed strictly on your local machine, hashed into `diff_sha256`, and discarded immediately.
-* **Hardware HMAC Signatures:** Decision payloads are cryptographically signed using your workstation CPU/board identity and salt to prevent machine impersonation.
+* **Workstation-Bound Signatures:** Decision payloads are cryptographically signed using a keypair stored in your OS keychain, bound to this machine.
+* **Tamper-Evidence (not non-repudiation):** Signatures prove a record has not been altered since signing on this workstation. They do not constitute third-party notarization.
 * **Inspect Payloads (`--dry-run`):** Inspect the exact JSON output before any network call occurs:
 
 ```bash
@@ -134,7 +137,7 @@ anchor decide "Auditing security payload" --dry-run
   ],
   "deliberation_seconds": 0,
   "deliberation_source": "cli_user_declared",
-  "hmac_signature": "16abaef5c6a6e3c509f39a5e0d49b518c3379863aef1c0b786bc4d3eb15013c5"
+  "ed25519_signature": "base64encodedSignatureHere..."
 }
 ```
 
@@ -146,7 +149,7 @@ We are actively building the AnchorGit Web Studio (anchorgit.com) to bring team-
 
 Automated Cloud Sync: Background synchronization of local ledger.json entries to team dashboards.
 
-Hardware-Bound Verification: Visual cryptographic proof cards and tamper-detection badges for SOC 2 audits.
+Hardware-Bound Verification: Visual cryptographic proof cards and tamper-detection badges — supporting evidence for SOC 2 and ISO 27001 audit reviews (not a certification or compliance guarantee).
 
 Temporal Knowledge Graph: Interactive visual maps showing how architectural decisions evolve across branches and repositories.
 

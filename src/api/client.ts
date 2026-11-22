@@ -1,19 +1,26 @@
-import { getConfig } from '../core/config.js';
+import { getConfig, KeyStorageType } from '../core/config.js';
 import type { ProvenanceSource } from '../core/config.js';
 
 export interface DecisionPayload {
+  id?: string;
+  record_type?: 'decision' | 'commit_link';
   workstation_guid?: string;
   timestamp: string;
   decision_summary: string;
   category?: string;
   deliberation_seconds?: number;
-  /** Provenance tag indicating how this decision's deliberation time was recorded. */
   deliberation_source: ProvenanceSource;
   commit_sha: string;
+  base_commit_sha?: string;
+  patch_id?: string;
   branch: string;
   lines_added: number;
   lines_deleted: number;
   diff_sha256: string;
+  key_storage?: KeyStorageType;
+  parent_record_hash?: string;
+  record_hash?: string;
+  ed25519_signature?: string;
   hmac_signature?: string;
   affected_files?: string[];
 }
@@ -36,13 +43,19 @@ export async function sendDecision(payload: DecisionPayload): Promise<boolean> {
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${config.apiKey}`,
-        'User-Agent': 'AnchorGit-CLI/0.1.0',
+        'User-Agent': 'AnchorGit-CLI/0.1.4',
       },
-      // Fix: Wrap payload in the root `decision` key expected by Rails params.require(:decision)
+      // Wrap payload under `decision` key
       body: JSON.stringify({
-        decision: payload
+        decision: payload,
       }),
     });
+
+    if (response.status === 409) {
+      console.warn('\n⚠️  Cloud Sync Conflict: Remote vault detected chain divergence or fork.');
+      console.warn('   The parent_record_hash does not match the latest registered chain head.');
+      return false;
+    }
 
     if (!response.ok) {
       throw new Error(`HTTP error ${response.status}`);

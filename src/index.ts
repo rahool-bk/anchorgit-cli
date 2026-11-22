@@ -13,7 +13,7 @@ const program = new Command();
 
 program
   .name('anchor')
-  .description('AnchorGit - Zero-Knowledge Decision Ledger for Developers (Open Source)')
+  .description('AnchorGit - Tamper-Evident Decision Ledger for Developers (Open Source)')
   .version(version)
   .addHelpText('after', `
 
@@ -22,7 +22,7 @@ program
   1. Log a trade-off or decision before committing/pushing:
      $ anchor decide "Switched session storage to Redis for scaling; accepted ~2ms network latency penalty."
 
-  2. Verify zero-knowledge security payload (no source code is sent):
+  2. Verify privacy-preserving security payload (no source code is sent):
      $ anchor decide "Refactored payment gateway retry logic" --dry-run
 
   3. Generate your morning standup summary from recent decision logs:
@@ -42,10 +42,11 @@ program
 program
   .command('decide')
   .description('Record the WHY (architectural trade-offs, design choices, or AI steering) for your current code changes')
-  .argument('<message>', 'Brief summary of why you made this change or what trade-off was accepted')
-  .option('--dry-run', 'Print the exact zero-knowledge JSON payload to stdout without sending anywhere')
+  .argument('[message]', 'Brief summary of why you made this change or what trade-off was accepted (optional if using --auto)')
+  .option('--dry-run', 'Print the exact tamper-evident JSON payload to stdout without sending anywhere')
   .option('-c, --category <type>', 'Category of decision (e.g. architecture, ai-steering, security)', 'architecture')
   .option('-d, --deliberation <seconds>', 'Deliberation focus time in seconds', '0')
+  .option('-a, --auto', 'Automatically extract decision context from local AI agent sessions') // <--- ADD THIS LINE
   .addOption(
     // Hidden flag consumed by the VS Code extension.
     // Allows the extension to attest that deliberation_seconds was recorded
@@ -59,6 +60,7 @@ program
   .addHelpText('after', `
     Examples:
       $ anchor decide "Switched session store to Redis cluster for multi-region scale"
+      $ anchor decide --auto
       $ anchor decide "Overrode LLM recommendation to use raw SQL for 10x throughput"
 
     💡 When to Notarize:
