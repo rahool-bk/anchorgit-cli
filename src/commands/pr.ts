@@ -1,10 +1,11 @@
 import { getLocalGitStats } from '../core/git.js';
 import { getConfig } from '../core/config.js';
-import { readLedger, linkPendingCommits, getResolvedDecisions } from '../core/ledger.js';
+import { readLedger, getResolvedDecisions } from '../core/ledger.js';
+import { linkPendingCommitsThenSync } from '../core/sync.js';
 
 export async function handlePr(): Promise<void> {
   try {
-    await linkPendingCommits();
+    await linkPendingCommitsThenSync();
     const gitStats = getLocalGitStats();
     const config = getConfig();
     const username = config.username || 'developer';

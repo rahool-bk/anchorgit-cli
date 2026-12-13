@@ -1,4 +1,5 @@
-import { readLedger, linkPendingCommits, getResolvedDecisions } from '../core/ledger.js';
+import { readLedger, getResolvedDecisions } from '../core/ledger.js';
+import { linkPendingCommitsThenSync } from '../core/sync.js';
 import type { ProvenanceSource } from '../core/config.js';
 
 function getProvenanceBadge(source?: ProvenanceSource): string {
@@ -14,7 +15,7 @@ function getProvenanceBadge(source?: ProvenanceSource): string {
 
 export async function handleContext(targetPath?: string) {
   try {
-    await linkPendingCommits();
+    await linkPendingCommitsThenSync();
     const entries = getResolvedDecisions(readLedger());
 
     if (entries.length === 0) {

@@ -26,6 +26,7 @@
  */
 
 import crypto from 'node:crypto';
+import { getConfig } from './config.js';
 
 // Lazy-load keytar so the module can be imported in environments where the
 // native addon hasn't been built.
@@ -99,14 +100,59 @@ export interface WorkstationKeypair {
   fallbackPrivateKeyHex?: string;
 }
 
+function publicKeyHexFromPrivateHex(privateKeyHex: string): string {
+  const privateDer = Buffer.from(privateKeyHex, 'hex');
+  try {
+    const privateKey = crypto.createPrivateKey({ key: privateDer, format: 'der', type: 'pkcs8' });
+    const publicKey = crypto.createPublicKey(privateKey);
+    const publicKeyDer = publicKey.export({ type: 'spki', format: 'der' }) as Buffer;
+    return publicKeyDer.toString('hex');
+  } finally {
+    privateDer.fill(0);
+  }
+}
+
 /**
- * Generates a new Ed25519 keypair for this workstation.
- * The private key is stored in the OS keychain; the public key is returned
- * so the caller can persist it in config and register it with the server.
+ * Returns an existing Ed25519 keypair if already stored in the OS keychain or
+ * config file, or generates a new one once and persists it.
  *
- * Call this exactly once from `anchor pair`.
+ * Re-pairing reuses the existing key so the workstation key does not change.
  */
 export async function generateWorkstationKeypair(): Promise<WorkstationKeypair> {
+  const configPrivateKeyHex = getConfig().privateKeyHex;
+  const skipKeychain = process.env.ANCHOR_NO_KEYCHAIN === '1';
+
+  if (process.env.ANCHOR_HOME && configPrivateKeyHex) {
+    return {
+      publicKeyHex: publicKeyHexFromPrivateHex(configPrivateKeyHex),
+      keychainStored: false,
+      fallbackPrivateKeyHex: configPrivateKeyHex,
+    };
+  }
+
+  if (!skipKeychain) {
+    try {
+      const keytar = await getKeytar();
+      const existing = await keytar.getPassword(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNT);
+      if (existing) {
+        return {
+          publicKeyHex: publicKeyHexFromPrivateHex(existing),
+          keychainStored: true,
+        };
+      }
+    } catch {
+      // keytar unavailable — check config fallback below
+    }
+  }
+
+  if (configPrivateKeyHex) {
+    return {
+      publicKeyHex: publicKeyHexFromPrivateHex(configPrivateKeyHex),
+      keychainStored: false,
+      fallbackPrivateKeyHex: configPrivateKeyHex,
+    };
+  }
+
   const { privateKey, publicKey } = crypto.generateKeyPairSync('ed25519');
 
   const privateKeyDer = privateKey.export({ type: 'pkcs8', format: 'der' }) as Buffer;
@@ -116,15 +162,17 @@ export async function generateWorkstationKeypair(): Promise<WorkstationKeypair> 
   const publicKeyHex  = publicKeyDer.toString('hex');
 
   let keychainStored = false;
-  try {
-    const keytar = await getKeytar();
-    await keytar.setPassword(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNT, privateKeyHex);
-    keychainStored = true;
-  } catch (err: any) {
-    process.stderr.write(
-      `[anchor:crypto] ⚠️  Could not store private key in OS keychain: ${err.message}\n` +
-      `  Falling back to config file storage (0600 permissions).\n`
-    );
+  if (!skipKeychain) {
+    try {
+      const keytar = await getKeytar();
+      await keytar.setPassword(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNT, privateKeyHex);
+      keychainStored = true;
+    } catch (err: any) {
+      process.stderr.write(
+        `[anchor:crypto] ⚠️  Could not store private key in OS keychain: ${err.message}\n` +
+        `  Falling back to config file storage (0600 permissions).\n`
+      );
+    }
   }
 
   // Best-effort: zero out the DER buffer immediately after use
@@ -144,7 +192,7 @@ export async function generateWorkstationKeypair(): Promise<WorkstationKeypair> 
 /**
  * Retrieves the workstation private key.
  * Tries the OS keychain first; falls back to the `privateKeyHex` field in
- * ~/.anchor/config.json (populated when keychain was unavailable at pair time).
+ * config.json (populated when keychain was unavailable at pair time).
  *
  * Returns the PKCS8 DER buffer or throws if no key is found.
  */
@@ -154,15 +202,27 @@ async function loadPrivateKeyDer(explicitPrivateKeyHex?: string): Promise<Buffer
     return Buffer.from(explicitPrivateKeyHex, 'hex');
   }
 
+  const configPrivateKeyHex = getConfig().privateKeyHex;
+  if (process.env.ANCHOR_HOME && configPrivateKeyHex) {
+    return Buffer.from(configPrivateKeyHex, 'hex');
+  }
+
   // 2. OS keychain
-  try {
-    const keytar = await getKeytar();
-    const stored = await keytar.getPassword(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNT);
-    if (stored) {
-      return Buffer.from(stored, 'hex');
+  if (process.env.ANCHOR_NO_KEYCHAIN !== '1') {
+    try {
+      const keytar = await getKeytar();
+      const stored = await keytar.getPassword(KEYCHAIN_SERVICE, KEYCHAIN_ACCOUNT);
+      if (stored) {
+        return Buffer.from(stored, 'hex');
+      }
+    } catch {
+      // keytar unavailable
     }
-  } catch {
-    // keytar unavailable
+  }
+
+  // 3. Config file fallback
+  if (configPrivateKeyHex) {
+    return Buffer.from(configPrivateKeyHex, 'hex');
   }
 
   throw new Error(

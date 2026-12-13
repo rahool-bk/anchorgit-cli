@@ -37,18 +37,31 @@ export interface AnchorConfig {
   pairedAt?: string;
 }
 
-export const CONFIG_DIR = path.join(os.homedir(), '.anchor');
-export const CONFIG_FILE = path.join(CONFIG_DIR, 'config.json');
+export function getAnchorDir(): string {
+  if (process.env.ANCHOR_HOME) {
+    return process.env.ANCHOR_HOME;
+  }
+  return path.join(os.homedir(), '.anchor');
+}
+
+export function getConfigFile(): string {
+  return path.join(getAnchorDir(), 'config.json');
+}
+
+/** @deprecated Use getAnchorDir() — evaluated at import time and ignores later HOME changes. */
+export const CONFIG_DIR = getAnchorDir();
+export const CONFIG_FILE = getConfigFile();
 
 export function getConfig(): AnchorConfig {
-  if (!fs.existsSync(CONFIG_FILE)) {
+  const configFile = getConfigFile();
+  if (!fs.existsSync(configFile)) {
     return {
       apiUrl: process.env.ANCHORGIT_API_URL || 'https://api.anchorgit.com',
     };
   }
 
   try {
-    const rawData = fs.readFileSync(CONFIG_FILE, 'utf-8');
+    const rawData = fs.readFileSync(configFile, 'utf-8');
     const parsed = JSON.parse(rawData);
 
     return {
@@ -70,12 +83,14 @@ export function getConfig(): AnchorConfig {
 
 export function saveConfig(newConfig: Partial<AnchorConfig>): void {
   try {
-    if (!fs.existsSync(CONFIG_DIR)) {
+    const configDir = getAnchorDir();
+    const configFile = getConfigFile();
+    if (!fs.existsSync(configDir)) {
       // Restrict directory permissions to owner only (rwx------ / 0700)
-      fs.mkdirSync(CONFIG_DIR, { recursive: true, mode: 0o700 });
+      fs.mkdirSync(configDir, { recursive: true, mode: 0o700 });
     } else {
       try {
-        fs.chmodSync(CONFIG_DIR, 0o700);
+        fs.chmodSync(configDir, 0o700);
       } catch {}
     }
 
@@ -86,13 +101,13 @@ export function saveConfig(newConfig: Partial<AnchorConfig>): void {
     };
 
     // Write file with 0o600 permissions (rw-------)
-    fs.writeFileSync(CONFIG_FILE, JSON.stringify(updatedConfig, null, 2), {
+    fs.writeFileSync(configFile, JSON.stringify(updatedConfig, null, 2), {
       encoding: 'utf-8',
       mode: 0o600,
     });
 
     try {
-      fs.chmodSync(CONFIG_FILE, 0o600);
+      fs.chmodSync(configFile, 0o600);
     } catch {}
   } catch (err: any) {
     throw new Error(`Failed to save configuration: ${err.message}`);

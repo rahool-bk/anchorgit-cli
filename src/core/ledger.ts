@@ -1,10 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import os from 'node:os';
 import crypto, { randomUUID } from 'node:crypto';
 import { findCommitByPatchId } from './git.js';
 import { computeJsonSha256, signPayload, canonicalizeJson } from './crypto.js';
-import { getConfig, KeyStorageType } from './config.js';
+import { getAnchorDir, getConfig, KeyStorageType } from './config.js';
 
 export interface BaseLedgerRecord {
   id: string;
@@ -58,9 +57,19 @@ export interface ResolvedDecision extends DecisionRecord {
   is_linked_post_commit?: boolean;
 }
 
-export const LEDGER_DIR = path.join(os.homedir(), '.anchor');
-export const LEDGER_FILE = path.join(LEDGER_DIR, 'ledger.json');
-const LOCK_DIR = path.join(LEDGER_DIR, 'ledger.lock');
+export function getLedgerDir(): string {
+  return getAnchorDir();
+}
+
+export function getLedgerFile(): string {
+  return path.join(getLedgerDir(), 'ledger.json');
+}
+
+export const LEDGER_DIR = getLedgerDir();
+export const LEDGER_FILE = getLedgerFile();
+function getLockDir(): string {
+  return path.join(getLedgerDir(), 'ledger.lock');
+}
 
 /**
  * Extracts the canonical signable/hashable fields of a record (excluding record_hash and signatures).
@@ -158,23 +167,25 @@ async function acquireLock(maxAgeMs = 5000, timeoutMs = 4000): Promise<() => voi
 
   while (Date.now() - start < timeoutMs) {
     try {
-      fs.mkdirSync(LOCK_DIR);
-      const lockMeta = path.join(LOCK_DIR, 'meta.json');
+      const lockDir = getLockDir();
+      fs.mkdirSync(lockDir);
+      const lockMeta = path.join(lockDir, 'meta.json');
       fs.writeFileSync(lockMeta, JSON.stringify({ pid: process.pid, time: Date.now() }));
 
       return () => {
         try {
-          fs.rmSync(LOCK_DIR, { recursive: true, force: true });
+          fs.rmSync(lockDir, { recursive: true, force: true });
         } catch {}
       };
     } catch (err: any) {
       if (err.code === 'EEXIST') {
         try {
-          const lockMeta = path.join(LOCK_DIR, 'meta.json');
+          const lockDir = getLockDir();
+          const lockMeta = path.join(lockDir, 'meta.json');
           if (fs.existsSync(lockMeta)) {
             const data = JSON.parse(fs.readFileSync(lockMeta, 'utf-8'));
             if (Date.now() - data.time > maxAgeMs) {
-              fs.rmSync(LOCK_DIR, { recursive: true, force: true });
+              fs.rmSync(lockDir, { recursive: true, force: true });
               continue;
             }
           }
@@ -194,12 +205,13 @@ async function acquireLock(maxAgeMs = 5000, timeoutMs = 4000): Promise<() => voi
  * Reads all entries from the local ledger file safely.
  */
 export function readLedger(): LedgerRecord[] {
-  if (!fs.existsSync(LEDGER_FILE)) {
+  const ledgerFile = getLedgerFile();
+  if (!fs.existsSync(ledgerFile)) {
     return [];
   }
 
   try {
-    const raw = fs.readFileSync(LEDGER_FILE, 'utf-8');
+    const raw = fs.readFileSync(ledgerFile, 'utf-8');
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
   } catch {
@@ -211,12 +223,14 @@ export function readLedger(): LedgerRecord[] {
  * Atomically writes records to the ledger file using a temporary file and rename.
  */
 export function writeLedgerAtomic(records: LedgerRecord[]): void {
-  if (!fs.existsSync(LEDGER_DIR)) {
-    fs.mkdirSync(LEDGER_DIR, { recursive: true, mode: 0o700 });
+  const ledgerDir = getLedgerDir();
+  const ledgerFile = getLedgerFile();
+  if (!fs.existsSync(ledgerDir)) {
+    fs.mkdirSync(ledgerDir, { recursive: true, mode: 0o700 });
   }
 
   const tmpFile = path.join(
-    LEDGER_DIR,
+    ledgerDir,
     `ledger.tmp.${process.pid}.${Date.now()}.${crypto.randomBytes(4).toString('hex')}`
   );
 
@@ -224,9 +238,9 @@ export function writeLedgerAtomic(records: LedgerRecord[]): void {
     encoding: 'utf-8',
     mode: 0o600,
   });
-  fs.renameSync(tmpFile, LEDGER_FILE);
+  fs.renameSync(tmpFile, ledgerFile);
   try {
-    fs.chmodSync(LEDGER_FILE, 0o600);
+    fs.chmodSync(ledgerFile, 0o600);
   } catch {}
 }
 

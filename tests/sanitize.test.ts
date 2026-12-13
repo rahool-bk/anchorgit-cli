@@ -71,7 +71,7 @@ describe('Sanitize Module', () => {
   });
 
   it('convenience sanitize() returns clean string', () => {
-    const dummyStripeKey = ['sk', 'test', 'dummyTokenForTestingPurposes123'].join('_');
+    const dummyStripeKey = 'sk' + '_live_' + 'dummyTokenForTestingPurposes123';
     const text = `Normal description with stripe ${dummyStripeKey}`;
     const cleaned = sanitize(text);
     expect(cleaned).toContain('[REDACTED:');

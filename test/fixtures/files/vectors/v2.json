@@ -1,0 +1,509 @@
+[
+  {
+    "name": "valid_decision",
+    "record": {
+      "record_type": "decision",
+      "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "workstation_guid": "ws_guid_842a9b1c7d3e5f0123456789abcdef01",
+      "timestamp": "2026-11-28T10:00:00Z",
+      "decision_summary": "Migrated session cache to Solid Cache to reduce infrastructure footprint",
+      "category": "architecture",
+      "commit_sha": "a1b2c3d4e5f6789012345678901234567890abcd",
+      "base_commit_sha": "0000000000000000000000000000000000000000",
+      "patch_id": "1234567890abcdef1234567890abcdef12345678",
+      "branch": "main",
+      "lines_added": 42,
+      "lines_deleted": 8,
+      "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "affected_files": [
+        "config/database.yml",
+        "app/models/user.rb"
+      ],
+      "deliberation_seconds": 180,
+      "deliberation_source": "cli_user_declared",
+      "key_storage": "keychain",
+      "parent_record_hash": "GENESIS"
+    },
+    "canonical_json": "{\"affected_files\":[\"config/database.yml\",\"app/models/user.rb\"],\"base_commit_sha\":\"0000000000000000000000000000000000000000\",\"branch\":\"main\",\"category\":\"architecture\",\"commit_sha\":\"a1b2c3d4e5f6789012345678901234567890abcd\",\"decision_summary\":\"Migrated session cache to Solid Cache to reduce infrastructure footprint\",\"deliberation_seconds\":180,\"deliberation_source\":\"cli_user_declared\",\"diff_sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"id\":\"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\"key_storage\":\"keychain\",\"lines_added\":42,\"lines_deleted\":8,\"parent_record_hash\":\"GENESIS\",\"patch_id\":\"1234567890abcdef1234567890abcdef12345678\",\"record_type\":\"decision\",\"timestamp\":\"2026-11-28T10:00:00Z\",\"workstation_guid\":\"ws_guid_842a9b1c7d3e5f0123456789abcdef01\"}",
+    "record_hash": "dd7ba8b0dd08dc7747c70778298f88158d1541c3f86fc4958d6ce2ade7d43a0b",
+    "public_key_hex": "302a300506032b65700321004ae9a9a2ee4c21691b94b282a56c4a795f2491483287c9f96d926b60dfe06e56",
+    "ed25519_signature": "M6IrSiMi2pSdZznYM2lp9K-Dgvft2B5pm39ZOf2VzrYAdU04zpRcZFtzErilc_VYz5pzvN6PaEuToIQyr0diCw",
+    "expect": "valid"
+  },
+  {
+    "name": "valid_commit_link",
+    "record": {
+      "record_type": "commit_link",
+      "id": "7b985f64-5717-4562-b3fc-2c963f66afa7",
+      "workstation_guid": "ws_guid_842a9b1c7d3e5f0123456789abcdef01",
+      "timestamp": "2026-11-28T10:05:00Z",
+      "target_decision_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "target_patch_id": "1234567890abcdef1234567890abcdef12345678",
+      "commit_sha": "c1d2e3f4a5b6789012345678901234567890ef01",
+      "base_commit_sha": "0000000000000000000000000000000000000000",
+      "key_storage": "keychain",
+      "parent_record_hash": "936a849f40f174bc4c28202ecfd37563337148d15c484577649d38d90980efd8"
+    },
+    "canonical_json": "{\"base_commit_sha\":\"0000000000000000000000000000000000000000\",\"commit_sha\":\"c1d2e3f4a5b6789012345678901234567890ef01\",\"id\":\"7b985f64-5717-4562-b3fc-2c963f66afa7\",\"key_storage\":\"keychain\",\"parent_record_hash\":\"936a849f40f174bc4c28202ecfd37563337148d15c484577649d38d90980efd8\",\"record_type\":\"commit_link\",\"target_decision_id\":\"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\"target_patch_id\":\"1234567890abcdef1234567890abcdef12345678\",\"timestamp\":\"2026-11-28T10:05:00Z\",\"workstation_guid\":\"ws_guid_842a9b1c7d3e5f0123456789abcdef01\"}",
+    "record_hash": "618b538cd8849fd4abce0498a1f7d55727b3b00c66e529968c92859735ab5fe6",
+    "public_key_hex": "302a300506032b65700321004ae9a9a2ee4c21691b94b282a56c4a795f2491483287c9f96d926b60dfe06e56",
+    "ed25519_signature": "muivflrg__qdwhqmD7Y6Fx37eC6zKQ06mIFs6p9NrGQPZ8prKqga26o9fyDzv2LBipzyuMJkFpIPN6iuNYokCg",
+    "expect": "valid"
+  },
+  {
+    "name": "unicode_decision_summary",
+    "record": {
+      "record_type": "decision",
+      "id": "8ca85f64-5717-4562-b3fc-2c963f66afa8",
+      "workstation_guid": "ws_guid_842a9b1c7d3e5f0123456789abcdef01",
+      "timestamp": "2026-11-28T10:00:00Z",
+      "decision_summary": "Notarized with Unicode: 🚀 AnchorGit 日本語 & \"quotes\" and /slashes/ \\backslash\\",
+      "category": "architecture",
+      "commit_sha": "a1b2c3d4e5f6789012345678901234567890abcd",
+      "base_commit_sha": "0000000000000000000000000000000000000000",
+      "patch_id": "1234567890abcdef1234567890abcdef12345678",
+      "branch": "main",
+      "lines_added": 42,
+      "lines_deleted": 8,
+      "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "affected_files": [
+        "config/database.yml",
+        "app/models/user.rb"
+      ],
+      "deliberation_seconds": 180,
+      "deliberation_source": "cli_user_declared",
+      "key_storage": "keychain",
+      "parent_record_hash": "GENESIS"
+    },
+    "canonical_json": "{\"affected_files\":[\"config/database.yml\",\"app/models/user.rb\"],\"base_commit_sha\":\"0000000000000000000000000000000000000000\",\"branch\":\"main\",\"category\":\"architecture\",\"commit_sha\":\"a1b2c3d4e5f6789012345678901234567890abcd\",\"decision_summary\":\"Notarized with Unicode: 🚀 AnchorGit 日本語 & \\\"quotes\\\" and /slashes/ \\\\backslash\\\\\",\"deliberation_seconds\":180,\"deliberation_source\":\"cli_user_declared\",\"diff_sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"id\":\"8ca85f64-5717-4562-b3fc-2c963f66afa8\",\"key_storage\":\"keychain\",\"lines_added\":42,\"lines_deleted\":8,\"parent_record_hash\":\"GENESIS\",\"patch_id\":\"1234567890abcdef1234567890abcdef12345678\",\"record_type\":\"decision\",\"timestamp\":\"2026-11-28T10:00:00Z\",\"workstation_guid\":\"ws_guid_842a9b1c7d3e5f0123456789abcdef01\"}",
+    "record_hash": "0269382b7af9b8d1ad4dd2d317df569a95ea8877fb851f84cd40a952dca10b69",
+    "public_key_hex": "302a300506032b65700321004ae9a9a2ee4c21691b94b282a56c4a795f2491483287c9f96d926b60dfe06e56",
+    "ed25519_signature": "y1oMor_YsocZAWlLI3iPuioO_H5gsDdADwKUiwOLfPOHap64ku8vJNrRoA_bSSPHfWiGDONzHGu4a1seqwpaAQ",
+    "expect": "valid"
+  },
+  {
+    "name": "empty_affected_files",
+    "record": {
+      "record_type": "decision",
+      "id": "9da85f64-5717-4562-b3fc-2c963f66afa9",
+      "workstation_guid": "ws_guid_842a9b1c7d3e5f0123456789abcdef01",
+      "timestamp": "2026-11-28T10:00:00Z",
+      "decision_summary": "Migrated session cache to Solid Cache to reduce infrastructure footprint",
+      "category": "architecture",
+      "commit_sha": "a1b2c3d4e5f6789012345678901234567890abcd",
+      "base_commit_sha": "0000000000000000000000000000000000000000",
+      "patch_id": "1234567890abcdef1234567890abcdef12345678",
+      "branch": "main",
+      "lines_added": 42,
+      "lines_deleted": 8,
+      "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "affected_files": [],
+      "deliberation_seconds": 180,
+      "deliberation_source": "cli_user_declared",
+      "key_storage": "keychain",
+      "parent_record_hash": "GENESIS"
+    },
+    "canonical_json": "{\"affected_files\":[],\"base_commit_sha\":\"0000000000000000000000000000000000000000\",\"branch\":\"main\",\"category\":\"architecture\",\"commit_sha\":\"a1b2c3d4e5f6789012345678901234567890abcd\",\"decision_summary\":\"Migrated session cache to Solid Cache to reduce infrastructure footprint\",\"deliberation_seconds\":180,\"deliberation_source\":\"cli_user_declared\",\"diff_sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"id\":\"9da85f64-5717-4562-b3fc-2c963f66afa9\",\"key_storage\":\"keychain\",\"lines_added\":42,\"lines_deleted\":8,\"parent_record_hash\":\"GENESIS\",\"patch_id\":\"1234567890abcdef1234567890abcdef12345678\",\"record_type\":\"decision\",\"timestamp\":\"2026-11-28T10:00:00Z\",\"workstation_guid\":\"ws_guid_842a9b1c7d3e5f0123456789abcdef01\"}",
+    "record_hash": "c213f2b8bfe448eae5768ef0be0fde818e43dd458b5fb54ff21b8ce82dc385ff",
+    "public_key_hex": "302a300506032b65700321004ae9a9a2ee4c21691b94b282a56c4a795f2491483287c9f96d926b60dfe06e56",
+    "ed25519_signature": "JnOJLbZaiDUsa14-XWLxjRr8eqiuTh3-QNS-LR6tWNqBmO4zlfAIwPRw-3trtkcR8Obf2IiJkKuP90WGOhkbAg",
+    "expect": "valid"
+  },
+  {
+    "name": "tampered_decision_summary",
+    "record": {
+      "record_type": "decision",
+      "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "workstation_guid": "ws_guid_842a9b1c7d3e5f0123456789abcdef01",
+      "timestamp": "2026-11-28T10:00:00Z",
+      "decision_summary": "Malicious attacker tampered with summary",
+      "category": "architecture",
+      "commit_sha": "a1b2c3d4e5f6789012345678901234567890abcd",
+      "base_commit_sha": "0000000000000000000000000000000000000000",
+      "patch_id": "1234567890abcdef1234567890abcdef12345678",
+      "branch": "main",
+      "lines_added": 42,
+      "lines_deleted": 8,
+      "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "affected_files": [
+        "config/database.yml",
+        "app/models/user.rb"
+      ],
+      "deliberation_seconds": 180,
+      "deliberation_source": "cli_user_declared",
+      "key_storage": "keychain",
+      "parent_record_hash": "GENESIS"
+    },
+    "canonical_json": "{\"affected_files\":[\"config/database.yml\",\"app/models/user.rb\"],\"base_commit_sha\":\"0000000000000000000000000000000000000000\",\"branch\":\"main\",\"category\":\"architecture\",\"commit_sha\":\"a1b2c3d4e5f6789012345678901234567890abcd\",\"decision_summary\":\"Malicious attacker tampered with summary\",\"deliberation_seconds\":180,\"deliberation_source\":\"cli_user_declared\",\"diff_sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"id\":\"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\"key_storage\":\"keychain\",\"lines_added\":42,\"lines_deleted\":8,\"parent_record_hash\":\"GENESIS\",\"patch_id\":\"1234567890abcdef1234567890abcdef12345678\",\"record_type\":\"decision\",\"timestamp\":\"2026-11-28T10:00:00Z\",\"workstation_guid\":\"ws_guid_842a9b1c7d3e5f0123456789abcdef01\"}",
+    "record_hash": "dd7ba8b0dd08dc7747c70778298f88158d1541c3f86fc4958d6ce2ade7d43a0b",
+    "public_key_hex": "302a300506032b65700321004ae9a9a2ee4c21691b94b282a56c4a795f2491483287c9f96d926b60dfe06e56",
+    "ed25519_signature": "M6IrSiMi2pSdZznYM2lp9K-Dgvft2B5pm39ZOf2VzrYAdU04zpRcZFtzErilc_VYz5pzvN6PaEuToIQyr0diCw",
+    "expect": "tampered"
+  },
+  {
+    "name": "tampered_category",
+    "record": {
+      "record_type": "decision",
+      "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "workstation_guid": "ws_guid_842a9b1c7d3e5f0123456789abcdef01",
+      "timestamp": "2026-11-28T10:00:00Z",
+      "decision_summary": "Migrated session cache to Solid Cache to reduce infrastructure footprint",
+      "category": "security",
+      "commit_sha": "a1b2c3d4e5f6789012345678901234567890abcd",
+      "base_commit_sha": "0000000000000000000000000000000000000000",
+      "patch_id": "1234567890abcdef1234567890abcdef12345678",
+      "branch": "main",
+      "lines_added": 42,
+      "lines_deleted": 8,
+      "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "affected_files": [
+        "config/database.yml",
+        "app/models/user.rb"
+      ],
+      "deliberation_seconds": 180,
+      "deliberation_source": "cli_user_declared",
+      "key_storage": "keychain",
+      "parent_record_hash": "GENESIS"
+    },
+    "canonical_json": "{\"affected_files\":[\"config/database.yml\",\"app/models/user.rb\"],\"base_commit_sha\":\"0000000000000000000000000000000000000000\",\"branch\":\"main\",\"category\":\"security\",\"commit_sha\":\"a1b2c3d4e5f6789012345678901234567890abcd\",\"decision_summary\":\"Migrated session cache to Solid Cache to reduce infrastructure footprint\",\"deliberation_seconds\":180,\"deliberation_source\":\"cli_user_declared\",\"diff_sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"id\":\"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\"key_storage\":\"keychain\",\"lines_added\":42,\"lines_deleted\":8,\"parent_record_hash\":\"GENESIS\",\"patch_id\":\"1234567890abcdef1234567890abcdef12345678\",\"record_type\":\"decision\",\"timestamp\":\"2026-11-28T10:00:00Z\",\"workstation_guid\":\"ws_guid_842a9b1c7d3e5f0123456789abcdef01\"}",
+    "record_hash": "dd7ba8b0dd08dc7747c70778298f88158d1541c3f86fc4958d6ce2ade7d43a0b",
+    "public_key_hex": "302a300506032b65700321004ae9a9a2ee4c21691b94b282a56c4a795f2491483287c9f96d926b60dfe06e56",
+    "ed25519_signature": "M6IrSiMi2pSdZznYM2lp9K-Dgvft2B5pm39ZOf2VzrYAdU04zpRcZFtzErilc_VYz5pzvN6PaEuToIQyr0diCw",
+    "expect": "tampered"
+  },
+  {
+    "name": "tampered_commit_sha",
+    "record": {
+      "record_type": "decision",
+      "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "workstation_guid": "ws_guid_842a9b1c7d3e5f0123456789abcdef01",
+      "timestamp": "2026-11-28T10:00:00Z",
+      "decision_summary": "Migrated session cache to Solid Cache to reduce infrastructure footprint",
+      "category": "architecture",
+      "commit_sha": "ffffffffffffffffffffffffffffffffffffffff",
+      "base_commit_sha": "0000000000000000000000000000000000000000",
+      "patch_id": "1234567890abcdef1234567890abcdef12345678",
+      "branch": "main",
+      "lines_added": 42,
+      "lines_deleted": 8,
+      "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "affected_files": [
+        "config/database.yml",
+        "app/models/user.rb"
+      ],
+      "deliberation_seconds": 180,
+      "deliberation_source": "cli_user_declared",
+      "key_storage": "keychain",
+      "parent_record_hash": "GENESIS"
+    },
+    "canonical_json": "{\"affected_files\":[\"config/database.yml\",\"app/models/user.rb\"],\"base_commit_sha\":\"0000000000000000000000000000000000000000\",\"branch\":\"main\",\"category\":\"architecture\",\"commit_sha\":\"ffffffffffffffffffffffffffffffffffffffff\",\"decision_summary\":\"Migrated session cache to Solid Cache to reduce infrastructure footprint\",\"deliberation_seconds\":180,\"deliberation_source\":\"cli_user_declared\",\"diff_sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"id\":\"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\"key_storage\":\"keychain\",\"lines_added\":42,\"lines_deleted\":8,\"parent_record_hash\":\"GENESIS\",\"patch_id\":\"1234567890abcdef1234567890abcdef12345678\",\"record_type\":\"decision\",\"timestamp\":\"2026-11-28T10:00:00Z\",\"workstation_guid\":\"ws_guid_842a9b1c7d3e5f0123456789abcdef01\"}",
+    "record_hash": "dd7ba8b0dd08dc7747c70778298f88158d1541c3f86fc4958d6ce2ade7d43a0b",
+    "public_key_hex": "302a300506032b65700321004ae9a9a2ee4c21691b94b282a56c4a795f2491483287c9f96d926b60dfe06e56",
+    "ed25519_signature": "M6IrSiMi2pSdZznYM2lp9K-Dgvft2B5pm39ZOf2VzrYAdU04zpRcZFtzErilc_VYz5pzvN6PaEuToIQyr0diCw",
+    "expect": "tampered"
+  },
+  {
+    "name": "tampered_branch",
+    "record": {
+      "record_type": "decision",
+      "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "workstation_guid": "ws_guid_842a9b1c7d3e5f0123456789abcdef01",
+      "timestamp": "2026-11-28T10:00:00Z",
+      "decision_summary": "Migrated session cache to Solid Cache to reduce infrastructure footprint",
+      "category": "architecture",
+      "commit_sha": "a1b2c3d4e5f6789012345678901234567890abcd",
+      "base_commit_sha": "0000000000000000000000000000000000000000",
+      "patch_id": "1234567890abcdef1234567890abcdef12345678",
+      "branch": "malicious-branch",
+      "lines_added": 42,
+      "lines_deleted": 8,
+      "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "affected_files": [
+        "config/database.yml",
+        "app/models/user.rb"
+      ],
+      "deliberation_seconds": 180,
+      "deliberation_source": "cli_user_declared",
+      "key_storage": "keychain",
+      "parent_record_hash": "GENESIS"
+    },
+    "canonical_json": "{\"affected_files\":[\"config/database.yml\",\"app/models/user.rb\"],\"base_commit_sha\":\"0000000000000000000000000000000000000000\",\"branch\":\"malicious-branch\",\"category\":\"architecture\",\"commit_sha\":\"a1b2c3d4e5f6789012345678901234567890abcd\",\"decision_summary\":\"Migrated session cache to Solid Cache to reduce infrastructure footprint\",\"deliberation_seconds\":180,\"deliberation_source\":\"cli_user_declared\",\"diff_sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"id\":\"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\"key_storage\":\"keychain\",\"lines_added\":42,\"lines_deleted\":8,\"parent_record_hash\":\"GENESIS\",\"patch_id\":\"1234567890abcdef1234567890abcdef12345678\",\"record_type\":\"decision\",\"timestamp\":\"2026-11-28T10:00:00Z\",\"workstation_guid\":\"ws_guid_842a9b1c7d3e5f0123456789abcdef01\"}",
+    "record_hash": "dd7ba8b0dd08dc7747c70778298f88158d1541c3f86fc4958d6ce2ade7d43a0b",
+    "public_key_hex": "302a300506032b65700321004ae9a9a2ee4c21691b94b282a56c4a795f2491483287c9f96d926b60dfe06e56",
+    "ed25519_signature": "M6IrSiMi2pSdZznYM2lp9K-Dgvft2B5pm39ZOf2VzrYAdU04zpRcZFtzErilc_VYz5pzvN6PaEuToIQyr0diCw",
+    "expect": "tampered"
+  },
+  {
+    "name": "tampered_lines_added",
+    "record": {
+      "record_type": "decision",
+      "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "workstation_guid": "ws_guid_842a9b1c7d3e5f0123456789abcdef01",
+      "timestamp": "2026-11-28T10:00:00Z",
+      "decision_summary": "Migrated session cache to Solid Cache to reduce infrastructure footprint",
+      "category": "architecture",
+      "commit_sha": "a1b2c3d4e5f6789012345678901234567890abcd",
+      "base_commit_sha": "0000000000000000000000000000000000000000",
+      "patch_id": "1234567890abcdef1234567890abcdef12345678",
+      "branch": "main",
+      "lines_added": 99999,
+      "lines_deleted": 8,
+      "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "affected_files": [
+        "config/database.yml",
+        "app/models/user.rb"
+      ],
+      "deliberation_seconds": 180,
+      "deliberation_source": "cli_user_declared",
+      "key_storage": "keychain",
+      "parent_record_hash": "GENESIS"
+    },
+    "canonical_json": "{\"affected_files\":[\"config/database.yml\",\"app/models/user.rb\"],\"base_commit_sha\":\"0000000000000000000000000000000000000000\",\"branch\":\"main\",\"category\":\"architecture\",\"commit_sha\":\"a1b2c3d4e5f6789012345678901234567890abcd\",\"decision_summary\":\"Migrated session cache to Solid Cache to reduce infrastructure footprint\",\"deliberation_seconds\":180,\"deliberation_source\":\"cli_user_declared\",\"diff_sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"id\":\"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\"key_storage\":\"keychain\",\"lines_added\":99999,\"lines_deleted\":8,\"parent_record_hash\":\"GENESIS\",\"patch_id\":\"1234567890abcdef1234567890abcdef12345678\",\"record_type\":\"decision\",\"timestamp\":\"2026-11-28T10:00:00Z\",\"workstation_guid\":\"ws_guid_842a9b1c7d3e5f0123456789abcdef01\"}",
+    "record_hash": "dd7ba8b0dd08dc7747c70778298f88158d1541c3f86fc4958d6ce2ade7d43a0b",
+    "public_key_hex": "302a300506032b65700321004ae9a9a2ee4c21691b94b282a56c4a795f2491483287c9f96d926b60dfe06e56",
+    "ed25519_signature": "M6IrSiMi2pSdZznYM2lp9K-Dgvft2B5pm39ZOf2VzrYAdU04zpRcZFtzErilc_VYz5pzvN6PaEuToIQyr0diCw",
+    "expect": "tampered"
+  },
+  {
+    "name": "tampered_lines_deleted",
+    "record": {
+      "record_type": "decision",
+      "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "workstation_guid": "ws_guid_842a9b1c7d3e5f0123456789abcdef01",
+      "timestamp": "2026-11-28T10:00:00Z",
+      "decision_summary": "Migrated session cache to Solid Cache to reduce infrastructure footprint",
+      "category": "architecture",
+      "commit_sha": "a1b2c3d4e5f6789012345678901234567890abcd",
+      "base_commit_sha": "0000000000000000000000000000000000000000",
+      "patch_id": "1234567890abcdef1234567890abcdef12345678",
+      "branch": "main",
+      "lines_added": 42,
+      "lines_deleted": 99999,
+      "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "affected_files": [
+        "config/database.yml",
+        "app/models/user.rb"
+      ],
+      "deliberation_seconds": 180,
+      "deliberation_source": "cli_user_declared",
+      "key_storage": "keychain",
+      "parent_record_hash": "GENESIS"
+    },
+    "canonical_json": "{\"affected_files\":[\"config/database.yml\",\"app/models/user.rb\"],\"base_commit_sha\":\"0000000000000000000000000000000000000000\",\"branch\":\"main\",\"category\":\"architecture\",\"commit_sha\":\"a1b2c3d4e5f6789012345678901234567890abcd\",\"decision_summary\":\"Migrated session cache to Solid Cache to reduce infrastructure footprint\",\"deliberation_seconds\":180,\"deliberation_source\":\"cli_user_declared\",\"diff_sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"id\":\"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\"key_storage\":\"keychain\",\"lines_added\":42,\"lines_deleted\":99999,\"parent_record_hash\":\"GENESIS\",\"patch_id\":\"1234567890abcdef1234567890abcdef12345678\",\"record_type\":\"decision\",\"timestamp\":\"2026-11-28T10:00:00Z\",\"workstation_guid\":\"ws_guid_842a9b1c7d3e5f0123456789abcdef01\"}",
+    "record_hash": "dd7ba8b0dd08dc7747c70778298f88158d1541c3f86fc4958d6ce2ade7d43a0b",
+    "public_key_hex": "302a300506032b65700321004ae9a9a2ee4c21691b94b282a56c4a795f2491483287c9f96d926b60dfe06e56",
+    "ed25519_signature": "M6IrSiMi2pSdZznYM2lp9K-Dgvft2B5pm39ZOf2VzrYAdU04zpRcZFtzErilc_VYz5pzvN6PaEuToIQyr0diCw",
+    "expect": "tampered"
+  },
+  {
+    "name": "tampered_diff_sha256",
+    "record": {
+      "record_type": "decision",
+      "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "workstation_guid": "ws_guid_842a9b1c7d3e5f0123456789abcdef01",
+      "timestamp": "2026-11-28T10:00:00Z",
+      "decision_summary": "Migrated session cache to Solid Cache to reduce infrastructure footprint",
+      "category": "architecture",
+      "commit_sha": "a1b2c3d4e5f6789012345678901234567890abcd",
+      "base_commit_sha": "0000000000000000000000000000000000000000",
+      "patch_id": "1234567890abcdef1234567890abcdef12345678",
+      "branch": "main",
+      "lines_added": 42,
+      "lines_deleted": 8,
+      "diff_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "affected_files": [
+        "config/database.yml",
+        "app/models/user.rb"
+      ],
+      "deliberation_seconds": 180,
+      "deliberation_source": "cli_user_declared",
+      "key_storage": "keychain",
+      "parent_record_hash": "GENESIS"
+    },
+    "canonical_json": "{\"affected_files\":[\"config/database.yml\",\"app/models/user.rb\"],\"base_commit_sha\":\"0000000000000000000000000000000000000000\",\"branch\":\"main\",\"category\":\"architecture\",\"commit_sha\":\"a1b2c3d4e5f6789012345678901234567890abcd\",\"decision_summary\":\"Migrated session cache to Solid Cache to reduce infrastructure footprint\",\"deliberation_seconds\":180,\"deliberation_source\":\"cli_user_declared\",\"diff_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"id\":\"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\"key_storage\":\"keychain\",\"lines_added\":42,\"lines_deleted\":8,\"parent_record_hash\":\"GENESIS\",\"patch_id\":\"1234567890abcdef1234567890abcdef12345678\",\"record_type\":\"decision\",\"timestamp\":\"2026-11-28T10:00:00Z\",\"workstation_guid\":\"ws_guid_842a9b1c7d3e5f0123456789abcdef01\"}",
+    "record_hash": "dd7ba8b0dd08dc7747c70778298f88158d1541c3f86fc4958d6ce2ade7d43a0b",
+    "public_key_hex": "302a300506032b65700321004ae9a9a2ee4c21691b94b282a56c4a795f2491483287c9f96d926b60dfe06e56",
+    "ed25519_signature": "M6IrSiMi2pSdZznYM2lp9K-Dgvft2B5pm39ZOf2VzrYAdU04zpRcZFtzErilc_VYz5pzvN6PaEuToIQyr0diCw",
+    "expect": "tampered"
+  },
+  {
+    "name": "tampered_affected_files",
+    "record": {
+      "record_type": "decision",
+      "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "workstation_guid": "ws_guid_842a9b1c7d3e5f0123456789abcdef01",
+      "timestamp": "2026-11-28T10:00:00Z",
+      "decision_summary": "Migrated session cache to Solid Cache to reduce infrastructure footprint",
+      "category": "architecture",
+      "commit_sha": "a1b2c3d4e5f6789012345678901234567890abcd",
+      "base_commit_sha": "0000000000000000000000000000000000000000",
+      "patch_id": "1234567890abcdef1234567890abcdef12345678",
+      "branch": "main",
+      "lines_added": 42,
+      "lines_deleted": 8,
+      "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "affected_files": [
+        "etc/passwd"
+      ],
+      "deliberation_seconds": 180,
+      "deliberation_source": "cli_user_declared",
+      "key_storage": "keychain",
+      "parent_record_hash": "GENESIS"
+    },
+    "canonical_json": "{\"affected_files\":[\"etc/passwd\"],\"base_commit_sha\":\"0000000000000000000000000000000000000000\",\"branch\":\"main\",\"category\":\"architecture\",\"commit_sha\":\"a1b2c3d4e5f6789012345678901234567890abcd\",\"decision_summary\":\"Migrated session cache to Solid Cache to reduce infrastructure footprint\",\"deliberation_seconds\":180,\"deliberation_source\":\"cli_user_declared\",\"diff_sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"id\":\"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\"key_storage\":\"keychain\",\"lines_added\":42,\"lines_deleted\":8,\"parent_record_hash\":\"GENESIS\",\"patch_id\":\"1234567890abcdef1234567890abcdef12345678\",\"record_type\":\"decision\",\"timestamp\":\"2026-11-28T10:00:00Z\",\"workstation_guid\":\"ws_guid_842a9b1c7d3e5f0123456789abcdef01\"}",
+    "record_hash": "dd7ba8b0dd08dc7747c70778298f88158d1541c3f86fc4958d6ce2ade7d43a0b",
+    "public_key_hex": "302a300506032b65700321004ae9a9a2ee4c21691b94b282a56c4a795f2491483287c9f96d926b60dfe06e56",
+    "ed25519_signature": "M6IrSiMi2pSdZznYM2lp9K-Dgvft2B5pm39ZOf2VzrYAdU04zpRcZFtzErilc_VYz5pzvN6PaEuToIQyr0diCw",
+    "expect": "tampered"
+  },
+  {
+    "name": "tampered_deliberation_seconds",
+    "record": {
+      "record_type": "decision",
+      "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "workstation_guid": "ws_guid_842a9b1c7d3e5f0123456789abcdef01",
+      "timestamp": "2026-11-28T10:00:00Z",
+      "decision_summary": "Migrated session cache to Solid Cache to reduce infrastructure footprint",
+      "category": "architecture",
+      "commit_sha": "a1b2c3d4e5f6789012345678901234567890abcd",
+      "base_commit_sha": "0000000000000000000000000000000000000000",
+      "patch_id": "1234567890abcdef1234567890abcdef12345678",
+      "branch": "main",
+      "lines_added": 42,
+      "lines_deleted": 8,
+      "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "affected_files": [
+        "config/database.yml",
+        "app/models/user.rb"
+      ],
+      "deliberation_seconds": 0,
+      "deliberation_source": "cli_user_declared",
+      "key_storage": "keychain",
+      "parent_record_hash": "GENESIS"
+    },
+    "canonical_json": "{\"affected_files\":[\"config/database.yml\",\"app/models/user.rb\"],\"base_commit_sha\":\"0000000000000000000000000000000000000000\",\"branch\":\"main\",\"category\":\"architecture\",\"commit_sha\":\"a1b2c3d4e5f6789012345678901234567890abcd\",\"decision_summary\":\"Migrated session cache to Solid Cache to reduce infrastructure footprint\",\"deliberation_seconds\":0,\"deliberation_source\":\"cli_user_declared\",\"diff_sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"id\":\"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\"key_storage\":\"keychain\",\"lines_added\":42,\"lines_deleted\":8,\"parent_record_hash\":\"GENESIS\",\"patch_id\":\"1234567890abcdef1234567890abcdef12345678\",\"record_type\":\"decision\",\"timestamp\":\"2026-11-28T10:00:00Z\",\"workstation_guid\":\"ws_guid_842a9b1c7d3e5f0123456789abcdef01\"}",
+    "record_hash": "dd7ba8b0dd08dc7747c70778298f88158d1541c3f86fc4958d6ce2ade7d43a0b",
+    "public_key_hex": "302a300506032b65700321004ae9a9a2ee4c21691b94b282a56c4a795f2491483287c9f96d926b60dfe06e56",
+    "ed25519_signature": "M6IrSiMi2pSdZznYM2lp9K-Dgvft2B5pm39ZOf2VzrYAdU04zpRcZFtzErilc_VYz5pzvN6PaEuToIQyr0diCw",
+    "expect": "tampered"
+  },
+  {
+    "name": "tampered_deliberation_source",
+    "record": {
+      "record_type": "decision",
+      "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "workstation_guid": "ws_guid_842a9b1c7d3e5f0123456789abcdef01",
+      "timestamp": "2026-11-28T10:00:00Z",
+      "decision_summary": "Migrated session cache to Solid Cache to reduce infrastructure footprint",
+      "category": "architecture",
+      "commit_sha": "a1b2c3d4e5f6789012345678901234567890abcd",
+      "base_commit_sha": "0000000000000000000000000000000000000000",
+      "patch_id": "1234567890abcdef1234567890abcdef12345678",
+      "branch": "main",
+      "lines_added": 42,
+      "lines_deleted": 8,
+      "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "affected_files": [
+        "config/database.yml",
+        "app/models/user.rb"
+      ],
+      "deliberation_seconds": 180,
+      "deliberation_source": "ide_passive_tracker",
+      "key_storage": "keychain",
+      "parent_record_hash": "GENESIS"
+    },
+    "canonical_json": "{\"affected_files\":[\"config/database.yml\",\"app/models/user.rb\"],\"base_commit_sha\":\"0000000000000000000000000000000000000000\",\"branch\":\"main\",\"category\":\"architecture\",\"commit_sha\":\"a1b2c3d4e5f6789012345678901234567890abcd\",\"decision_summary\":\"Migrated session cache to Solid Cache to reduce infrastructure footprint\",\"deliberation_seconds\":180,\"deliberation_source\":\"ide_passive_tracker\",\"diff_sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"id\":\"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\"key_storage\":\"keychain\",\"lines_added\":42,\"lines_deleted\":8,\"parent_record_hash\":\"GENESIS\",\"patch_id\":\"1234567890abcdef1234567890abcdef12345678\",\"record_type\":\"decision\",\"timestamp\":\"2026-11-28T10:00:00Z\",\"workstation_guid\":\"ws_guid_842a9b1c7d3e5f0123456789abcdef01\"}",
+    "record_hash": "dd7ba8b0dd08dc7747c70778298f88158d1541c3f86fc4958d6ce2ade7d43a0b",
+    "public_key_hex": "302a300506032b65700321004ae9a9a2ee4c21691b94b282a56c4a795f2491483287c9f96d926b60dfe06e56",
+    "ed25519_signature": "M6IrSiMi2pSdZznYM2lp9K-Dgvft2B5pm39ZOf2VzrYAdU04zpRcZFtzErilc_VYz5pzvN6PaEuToIQyr0diCw",
+    "expect": "tampered"
+  },
+  {
+    "name": "tampered_key_storage",
+    "record": {
+      "record_type": "decision",
+      "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "workstation_guid": "ws_guid_842a9b1c7d3e5f0123456789abcdef01",
+      "timestamp": "2026-11-28T10:00:00Z",
+      "decision_summary": "Migrated session cache to Solid Cache to reduce infrastructure footprint",
+      "category": "architecture",
+      "commit_sha": "a1b2c3d4e5f6789012345678901234567890abcd",
+      "base_commit_sha": "0000000000000000000000000000000000000000",
+      "patch_id": "1234567890abcdef1234567890abcdef12345678",
+      "branch": "main",
+      "lines_added": 42,
+      "lines_deleted": 8,
+      "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "affected_files": [
+        "config/database.yml",
+        "app/models/user.rb"
+      ],
+      "deliberation_seconds": 180,
+      "deliberation_source": "cli_user_declared",
+      "key_storage": "file",
+      "parent_record_hash": "GENESIS"
+    },
+    "canonical_json": "{\"affected_files\":[\"config/database.yml\",\"app/models/user.rb\"],\"base_commit_sha\":\"0000000000000000000000000000000000000000\",\"branch\":\"main\",\"category\":\"architecture\",\"commit_sha\":\"a1b2c3d4e5f6789012345678901234567890abcd\",\"decision_summary\":\"Migrated session cache to Solid Cache to reduce infrastructure footprint\",\"deliberation_seconds\":180,\"deliberation_source\":\"cli_user_declared\",\"diff_sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"id\":\"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\"key_storage\":\"file\",\"lines_added\":42,\"lines_deleted\":8,\"parent_record_hash\":\"GENESIS\",\"patch_id\":\"1234567890abcdef1234567890abcdef12345678\",\"record_type\":\"decision\",\"timestamp\":\"2026-11-28T10:00:00Z\",\"workstation_guid\":\"ws_guid_842a9b1c7d3e5f0123456789abcdef01\"}",
+    "record_hash": "dd7ba8b0dd08dc7747c70778298f88158d1541c3f86fc4958d6ce2ade7d43a0b",
+    "public_key_hex": "302a300506032b65700321004ae9a9a2ee4c21691b94b282a56c4a795f2491483287c9f96d926b60dfe06e56",
+    "ed25519_signature": "M6IrSiMi2pSdZznYM2lp9K-Dgvft2B5pm39ZOf2VzrYAdU04zpRcZFtzErilc_VYz5pzvN6PaEuToIQyr0diCw",
+    "expect": "tampered"
+  },
+  {
+    "name": "tampered_parent_record_hash",
+    "record": {
+      "record_type": "decision",
+      "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "workstation_guid": "ws_guid_842a9b1c7d3e5f0123456789abcdef01",
+      "timestamp": "2026-11-28T10:00:00Z",
+      "decision_summary": "Migrated session cache to Solid Cache to reduce infrastructure footprint",
+      "category": "architecture",
+      "commit_sha": "a1b2c3d4e5f6789012345678901234567890abcd",
+      "base_commit_sha": "0000000000000000000000000000000000000000",
+      "patch_id": "1234567890abcdef1234567890abcdef12345678",
+      "branch": "main",
+      "lines_added": 42,
+      "lines_deleted": 8,
+      "diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "affected_files": [
+        "config/database.yml",
+        "app/models/user.rb"
+      ],
+      "deliberation_seconds": 180,
+      "deliberation_source": "cli_user_declared",
+      "key_storage": "keychain",
+      "parent_record_hash": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    },
+    "canonical_json": "{\"affected_files\":[\"config/database.yml\",\"app/models/user.rb\"],\"base_commit_sha\":\"0000000000000000000000000000000000000000\",\"branch\":\"main\",\"category\":\"architecture\",\"commit_sha\":\"a1b2c3d4e5f6789012345678901234567890abcd\",\"decision_summary\":\"Migrated session cache to Solid Cache to reduce infrastructure footprint\",\"deliberation_seconds\":180,\"deliberation_source\":\"cli_user_declared\",\"diff_sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"id\":\"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\"key_storage\":\"keychain\",\"lines_added\":42,\"lines_deleted\":8,\"parent_record_hash\":\"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff\",\"patch_id\":\"1234567890abcdef1234567890abcdef12345678\",\"record_type\":\"decision\",\"timestamp\":\"2026-11-28T10:00:00Z\",\"workstation_guid\":\"ws_guid_842a9b1c7d3e5f0123456789abcdef01\"}",
+    "record_hash": "dd7ba8b0dd08dc7747c70778298f88158d1541c3f86fc4958d6ce2ade7d43a0b",
+    "public_key_hex": "302a300506032b65700321004ae9a9a2ee4c21691b94b282a56c4a795f2491483287c9f96d926b60dfe06e56",
+    "ed25519_signature": "M6IrSiMi2pSdZznYM2lp9K-Dgvft2B5pm39ZOf2VzrYAdU04zpRcZFtzErilc_VYz5pzvN6PaEuToIQyr0diCw",
+    "expect": "tampered"
+  },
+  {
+    "name": "valid_chain_stubs",
+    "record": {
+      "id": "4c2a1b0e-9d8f-4a6b-8c3d-1e2f3a4b5c6d",
+      "record_type": "chain_stubs",
+      "workstation_guid": "ws_guid_842a9b1c7d3e5f0123456789abcdef01",
+      "timestamp": "2026-12-05T10:00:00.000Z",
+      "key_storage": "keychain",
+      "parent_record_hash": "GENESIS",
+      "stubs": [
+        {
+          "parent_record_hash": "GENESIS",
+          "record_hash": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "parent_record_hash": "1111111111111111111111111111111111111111111111111111111111111111",
+          "record_hash": "2222222222222222222222222222222222222222222222222222222222222222"
+        }
+      ]
+    },
+    "canonical_json": "{\"id\":\"4c2a1b0e-9d8f-4a6b-8c3d-1e2f3a4b5c6d\",\"key_storage\":\"keychain\",\"parent_record_hash\":\"GENESIS\",\"record_type\":\"chain_stubs\",\"stubs\":[{\"parent_record_hash\":\"GENESIS\",\"record_hash\":\"1111111111111111111111111111111111111111111111111111111111111111\"},{\"parent_record_hash\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"record_hash\":\"2222222222222222222222222222222222222222222222222222222222222222\"}],\"timestamp\":\"2026-12-05T10:00:00.000Z\",\"workstation_guid\":\"ws_guid_842a9b1c7d3e5f0123456789abcdef01\"}",
+    "record_hash": "b173c8714b8d48ed0923c82b27902135a9b097d883f103ce9e0ac140258d6adb",
+    "public_key_hex": "302a300506032b65700321007fb2f495a3daf0e42e4936cfccd60e2055bba9533ea58ebb0a47cb9838c08138",
+    "ed25519_signature": "SZpdLW09OcU2e8VNsniENe8u32KIB6hfVZ1d7H7MSdSNrWdbV3LvlcctgZ1roV2UZ71cec3bLZr2DxvN9XMxBQ",
+    "expect": "valid"
+  }
+]

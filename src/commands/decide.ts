@@ -4,12 +4,12 @@ import os from 'node:os';
 import readline from 'node:readline';
 import { randomUUID } from 'node:crypto';
 import { getLocalGitStats, isGitRepository } from '../core/git.js';
-import { sendDecision } from '../api/client.js';
 import { signPayload } from '../core/crypto.js';
 import { getConfig, getOrGenerateWorkstationGuid } from '../core/config.js';
 import { parseLatestAgentSession } from '../core/session_parser.js';
 import { sanitize } from '../core/sanitize.js';
 import { appendToLedger, readLedger, computeRecordHash } from '../core/ledger.js';
+import { markLocalOnly, requestBackgroundSync } from '../core/sync.js';
 import type { ProvenanceSource } from '../core/config.js';
 
 // Extended type to handle both timing provenance and auto-session capture sources
@@ -48,7 +48,7 @@ async function confirmPrompt(question: string): Promise<boolean> {
 function getProvenanceBadge(source: ExtendedProvenanceSource): string {
   switch (source) {
     case 'ide_passive_tracker':
-      // NOTE: "Declared" not "Verified" — the source flag is self-reported by the caller.
+      // NOTE: "Declared" — the source flag is self-reported by the caller.
       return '🛡️  Declared Focus (IDE)';
     case 'cursor_agent':
       return '🤖 Cursor Agent (Declared Source)';
@@ -104,11 +104,10 @@ export async function handleDecide(message?: string, options: DecideOptions = {}
 
         const confirmed = await confirmPrompt(`\n   Send this to cloud? (y/N): `);
         if (!confirmed) {
-          console.log(`   ✅ Decision saved locally only. Cloud sync skipped.`);
-          // Proceed with local-only by clearing the apiKey for this run
+          console.log(`   Decision saved locally. A hash link may be sent so the chain can advance.`);
+          console.log(`   Content cannot be uploaded in full later once a hash link is recorded.`);
           finalMessage = sanitizedExtracted;
           deliberationSource = sessionData.deliberationSource as ExtendedProvenanceSource;
-          // Signal local-only: handled below by temporarily bypassing sendDecision
           (options as any)._localOnly = true;
         } else {
           finalMessage = sanitizedExtracted;
@@ -162,9 +161,9 @@ export async function handleDecide(message?: string, options: DecideOptions = {}
 
       console.log('\n🔍 [DRY RUN] Tamper-Evident Workstation Payload (RFC 8785 JCS):');
       console.log(JSON.stringify(fullDryRun, null, 2));
-      console.log(`\n${badge} — deliberation_source: "${deliberationSource}" (declared, not independently verified)`);
+      console.log(`\n${badge} — deliberation_source: "${deliberationSource}" (declared, not externally attested)`);
       console.log(`   Key Storage Assurance: ${keyStorage === 'keychain' ? 'OS Keychain' : 'File Fallback (Weaker Assurance)'}`);
-      console.log('✅ Payload verified. No source code or secrets present.\n');
+      console.log('✅ Payload check passed (signature valid). No source code or secrets present.\n');
       process.exit(0);
     }
 
@@ -186,19 +185,18 @@ export async function handleDecide(message?: string, options: DecideOptions = {}
     console.log(`\n🔒 Security: Zero source code transmitted. Signed via workstation keypair.`);
 
     if (config.username) {
-      console.log(`🌐 View your Verified Developer Profile & Decision Graph:`);
+      console.log(`🌐 View your Developer Profile & Decision Graph:`);
       console.log(`   👉 https://anchorgit.com/p/${config.username}\n`);
     } else {
       console.log(`💡 Tip: Pair your workstation to sync with your web dashboard:`);
       console.log(`   👉 anchor pair <your-api-key>\n`);
     }
 
-    // 2. Cloud Sync (Wrapped under { decision: ... } for Rails strong parameters)
-    // Skip cloud sync if user declined confirmation in --auto mode
-    if (!(options as any)._localOnly) {
-      await sendDecision(fullPayload as any);
+    if ((options as any)._localOnly && fullPayload.record_hash) {
+      markLocalOnly([fullPayload.record_hash]);
     }
 
+    requestBackgroundSync();
     process.exit(0);
   } catch (err: any) {
     console.error(`❌ Error recording decision: ${err.message}`);

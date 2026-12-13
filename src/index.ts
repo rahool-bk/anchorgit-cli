@@ -7,6 +7,7 @@ import { handleContext } from './commands/context.js';
 import { handlePr } from './commands/pr.js';
 import { handleWhoami } from './commands/whoami.js';
 import { handleLog } from './commands/log.js';
+import { handleSync } from './commands/sync.js';
 import { version } from '../package.json';
 
 const program = new Command();
@@ -35,8 +36,11 @@ program
 program
   .command('pair [token]')
   .description('Pair workstation locally or with AnchorGit Cloud')
-  .action((token?: string) => {
-    handlePair(token);
+  .option('--send-history', 'Upload existing local records in full after pairing')
+  .option('--no-history', 'Send hash links only for existing local records')
+  .action((token?: string, options?: { sendHistory?: boolean; history?: boolean }) => {
+    const noHistory = options?.history === false;
+    handlePair(token, { sendHistory: options?.sendHistory, noHistory });
   });
 
 program
@@ -103,5 +107,14 @@ program
   .command('whoami')
   .description('Display currently paired developer identity and public profile link')
   .action(handleWhoami);
+
+program
+  .command('sync')
+  .description('Send pending ledger records to the cloud, or print sync status')
+  .option('--background', 'Run without printing; used by the one-shot post-decide process')
+  .option('--status', 'Print local head, server head, pending and local-only counts')
+  .action((options: { background?: boolean; status?: boolean }) => {
+    handleSync(options);
+  });
 
 program.parse(process.argv);

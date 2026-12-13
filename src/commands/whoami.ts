@@ -1,7 +1,12 @@
 import { getConfig } from '../core/config.js';
+import { recordSyncStatusLine } from '../core/sync.js';
 
 export function handleWhoami(): void {
   const config = getConfig();
+  const paused = recordSyncStatusLine();
+  if (paused) {
+    console.log(`\n${paused}`);
+  }
 
   const isPaired = Boolean(config.apiKey && config.username);
   const storageLabel = config.keyStorage === 'keychain'

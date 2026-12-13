@@ -1,9 +1,9 @@
-import { readLedger, linkPendingCommits, verifyLedgerChain, LedgerRecord, CommitLinkRecord, DecisionRecord } from '../core/ledger.js';
+import { readLedger, verifyLedgerChain, LedgerRecord, CommitLinkRecord, DecisionRecord } from '../core/ledger.js';
+import { linkPendingCommitsThenSync, recordCloudStatus, recordSyncStatusLine } from '../core/sync.js';
 
 export async function handleLog(): Promise<void> {
   try {
-    // Check if any uncommitted decisions have since landed in git, and append signed link records
-    await linkPendingCommits();
+    await linkPendingCommitsThenSync();
 
     const entries = readLedger();
 
@@ -13,6 +13,10 @@ export async function handleLog(): Promise<void> {
     }
 
     const chainStatus = verifyLedgerChain(entries);
+    const paused = recordSyncStatusLine();
+    if (paused) {
+      console.log(`\n${paused}`);
+    }
 
     console.log(`\n⚓ AnchorGit Decision Ledger (${entries.length} records):`);
     if (chainStatus.valid) {
@@ -46,6 +50,7 @@ export async function handleLog(): Promise<void> {
         }
         if (e.record_hash) {
           console.log(`   Chain:     ${e.record_hash.substring(0, 12)}... (parent: ${e.parent_record_hash.substring(0, 8)}...)`);
+          console.log(`   Cloud:     ${recordCloudStatus(e.record_hash)}`);
         }
       } else {
         const d = e as DecisionRecord;
@@ -69,6 +74,7 @@ export async function handleLog(): Promise<void> {
         }
         if (d.record_hash) {
           console.log(`   Chain:     ${d.record_hash.substring(0, 12)}... (parent: ${d.parent_record_hash.substring(0, 8)}...)`);
+          console.log(`   Cloud:     ${recordCloudStatus(d.record_hash)}`);
         }
       }
       console.log('─'.repeat(70));

@@ -1,8 +1,9 @@
-import { readLedger, linkPendingCommits, getResolvedDecisions } from '../core/ledger.js';
+import { readLedger, getResolvedDecisions } from '../core/ledger.js';
+import { linkPendingCommitsThenSync } from '../core/sync.js';
 
 export async function handleStandup() {
   try {
-    await linkPendingCommits();
+    await linkPendingCommitsThenSync();
     const entries = getResolvedDecisions(readLedger());
 
     if (entries.length === 0) {
