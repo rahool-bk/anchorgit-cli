@@ -52,5 +52,5 @@ export async function handleSync(options: SyncCommandOptions = {}): Promise<void
       console.log(paused);
     }
   }
-  process.exit(result.blocked ? 1 : 0);
+  process.exit(result.exitCode);
 }
