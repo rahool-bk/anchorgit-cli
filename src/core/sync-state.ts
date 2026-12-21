@@ -17,6 +17,8 @@ export interface SyncState {
   next_attempt_at: string | null;
   backoff_ms: number;
   rejected_record: string | null;
+  last_error: string | null;
+  last_attempt_at: string | null;
   /** Last observed server chain head (cache only). */
   server_head?: string;
 }
@@ -27,6 +29,8 @@ const DEFAULT_STATE: SyncState = {
   next_attempt_at: null,
   backoff_ms: 0,
   rejected_record: null,
+  last_error: null,
+  last_attempt_at: null,
 };
 
 export function getSyncStateFile(): string {
@@ -50,6 +54,8 @@ export function readSyncState(): SyncState {
       next_attempt_at: parsed.next_attempt_at ?? null,
       backoff_ms: typeof parsed.backoff_ms === 'number' ? parsed.backoff_ms : 0,
       rejected_record: typeof parsed.rejected_record === 'string' ? parsed.rejected_record : null,
+      last_error: typeof parsed.last_error === 'string' ? parsed.last_error : null,
+      last_attempt_at: typeof parsed.last_attempt_at === 'string' ? parsed.last_attempt_at : null,
       ...(typeof parsed.server_head === 'string' ? { server_head: parsed.server_head } : {}),
     };
   } catch {
@@ -74,6 +80,8 @@ export function writeSyncState(next: SyncState): void {
     next_attempt_at: next.next_attempt_at,
     backoff_ms: typeof next.backoff_ms === 'number' ? next.backoff_ms : 0,
     rejected_record: next.rejected_record ?? null,
+    last_error: typeof next.last_error === 'string' ? next.last_error : null,
+    last_attempt_at: typeof next.last_attempt_at === 'string' ? next.last_attempt_at : null,
     ...(typeof next.server_head === 'string' ? { server_head: next.server_head } : {}),
   };
   fs.writeFileSync(tmp, JSON.stringify(payload, null, 2), { encoding: 'utf-8', mode: 0o600 });

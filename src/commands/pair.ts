@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import os from 'node:os';
 import readline from 'node:readline';
-import { pairWorkstation } from '../api/client.js';
+import { getChainHead, pairWorkstation } from '../api/client.js';
 import { saveConfig, getConfig, KeyStorageType } from '../core/config.js';
 import { generateWorkstationKeypair } from '../core/crypto.js';
 import { readLedger } from '../core/ledger.js';
-import { clearSyncBlock, markLocalOnly, requestBackgroundSync } from '../core/sync.js';
+import { readSyncState } from '../core/sync-state.js';
+import { clearSyncBlock, markLocalOnly, pendingAfterHead, requestBackgroundSync } from '../core/sync.js';
 
 export interface PairOptions {
   sendHistory?: boolean;
@@ -72,6 +73,13 @@ export async function handlePair(token?: string, options: PairOptions = {}): Pro
   try {
     const config = getConfig();
     const apiUrl = config.apiUrl || process.env.ANCHORGIT_API_URL || 'https://api.anchorgit.com';
+    const cleanToken = token?.trim();
+
+    if (!cleanToken && config.apiKey) {
+      console.log(`Already paired as @${config.username || 'developer'} (${apiUrl}). To re-pair, run: anchor pair <api-key>`);
+      process.exit(0);
+    }
+
     // Generate GUID in memory; persist via saveConfig only after pairing succeeds.
     const workstationGuid = config.workstationGuid || randomUUID().replace(/-/g, '').substring(0, 32);
 
@@ -97,8 +105,6 @@ export async function handlePair(token?: string, options: PairOptions = {}): Pro
       console.log('─'.repeat(70) + '\n');
     }
 
-    const cleanToken = token?.trim();
-
     if (!cleanToken) {
       const localUser = os.userInfo().username || 'local-developer';
 
@@ -120,9 +126,13 @@ export async function handlePair(token?: string, options: PairOptions = {}): Pro
     }
 
     const records = readLedger().filter((r) => r.record_hash);
+    const cachedHead = readSyncState().server_head || 'GENESIS';
+    const cachedPending = pendingAfterHead(records, cachedHead);
+    const unsyncedCount = cachedPending === 'missing_head' ? records.length : cachedPending.length;
+
     let historyChoice: 'a' | 'n' | 'c' = 'a';
-    if (records.length > 0) {
-      historyChoice = await resolveHistoryChoice(records.length, options);
+    if (unsyncedCount > 0) {
+      historyChoice = await resolveHistoryChoice(unsyncedCount, options);
       if (historyChoice === 'c') {
         console.log('Pairing cancelled.');
         process.exit(1);
@@ -162,10 +172,18 @@ export async function handlePair(token?: string, options: PairOptions = {}): Pro
     });
 
     if (records.length > 0 && historyChoice === 'n') {
-      markLocalOnly(records.map((r) => r.record_hash));
-      console.log(
-        'Existing records will be sent as hash links only. Content cannot be uploaded in full later because the chain will already have advanced.'
-      );
+      const headRes = await getChainHead(pairedGuid);
+      const serverHead =
+        headRes.status === 200 && headRes.body.chain_head
+          ? String(headRes.body.chain_head)
+          : readSyncState().server_head || 'GENESIS';
+      const afterHead = pendingAfterHead(records, serverHead);
+      if (Array.isArray(afterHead) && afterHead.length > 0) {
+        markLocalOnly(afterHead.map((r) => r.record_hash));
+        console.log(
+          'Existing records will be sent as hash links only. Content cannot be uploaded in full later because the chain will already have advanced.'
+        );
+      }
     }
 
     console.log(`\nWorkstation paired. Welcome, @${username}.`);

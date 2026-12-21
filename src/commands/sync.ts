@@ -42,6 +42,7 @@ export async function handleSync(options: SyncCommandOptions = {}): Promise<void
     }
     console.log(`Local-only: ${state.local_only.length}`);
     console.log(`Blocked: ${state.blocked || 'none'}`);
+    console.log(`Last error: ${state.last_error || 'none'}`);
     process.exit(0);
   }
 

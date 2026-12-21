@@ -56,6 +56,61 @@ function isAllowedApiUrl(base: string): boolean {
   }
 }
 
+export type NetworkErrorCode =
+  | 'dns'
+  | 'timeout'
+  | 'tls'
+  | 'refused'
+  | 'redirect'
+  | 'insecure_url'
+  | 'other';
+
+export function classifyNetworkError(error: unknown): Exclude<NetworkErrorCode, 'insecure_url'> {
+  const err = error as { name?: string; code?: string; message?: string; cause?: { code?: string; message?: string } } | undefined;
+  const code = String(err?.cause?.code || err?.code || '').toUpperCase();
+  const msg = `${String(err?.message || '')} ${String(err?.cause?.message || '')}`.toLowerCase();
+
+  if (
+    err?.name === 'AbortError' ||
+    code === 'UND_ERR_CONNECT_TIMEOUT' ||
+    code === 'UND_ERR_HEADERS_TIMEOUT' ||
+    code === 'ETIMEDOUT' ||
+    msg.includes('timeout') ||
+    msg.includes('timed out')
+  ) {
+    return 'timeout';
+  }
+  if (code === 'ERR_FETCH_REDIRECT' || msg.includes('redirect')) {
+    return 'redirect';
+  }
+  if (code === 'ECONNREFUSED' || msg.includes('econnrefused')) {
+    return 'refused';
+  }
+  if (
+    code === 'ENOTFOUND' ||
+    code === 'EAI_AGAIN' ||
+    code === 'EAI_NODATA' ||
+    msg.includes('enotfound') ||
+    msg.includes('getaddrinfo')
+  ) {
+    return 'dns';
+  }
+  if (
+    code.startsWith('ERR_TLS') ||
+    code.startsWith('CERT_') ||
+    code.includes('SSL') ||
+    code === 'UNABLE_TO_VERIFY_LEAF_SIGNATURE' ||
+    code === 'SELF_SIGNED_CERT_IN_CHAIN' ||
+    code === 'DEPTH_ZERO_SELF_SIGNED_CERT' ||
+    msg.includes('certificate') ||
+    msg.includes('tls') ||
+    msg.includes('ssl')
+  ) {
+    return 'tls';
+  }
+  return 'other';
+}
+
 export async function apiRequest(
   pathname: string,
   init: RequestInit = {},
@@ -105,10 +160,9 @@ export async function apiRequest(
 
     return { status: response.status, body, headers };
   } catch (error: any) {
-    const aborted = error?.name === 'AbortError';
     return {
       status: 0,
-      body: { error: aborted ? 'timeout' : 'network', message: String(error?.message || error) },
+      body: { error: classifyNetworkError(error) },
     };
   } finally {
     clearTimeout(timer);

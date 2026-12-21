@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { getChainHead } from '../src/api/client.js';
+import { classifyNetworkError, getChainHead } from '../src/api/client.js';
 import { getConfig, saveConfig } from '../src/core/config.js';
 import { generateWorkstationKeypair, verifySignature } from '../src/core/crypto.js';
 import {
@@ -15,7 +15,7 @@ import {
   type DecisionRecord,
   type LedgerRecord,
 } from '../src/core/ledger.js';
-import { readSyncState, getSyncLockDir, getSyncStateFile } from '../src/core/sync-state.js';
+import { readSyncState, updateSyncState, getSyncLockDir, getSyncStateFile } from '../src/core/sync-state.js';
 import {
   buildStubBatch,
   groupPending,
@@ -27,6 +27,8 @@ import {
   type PendingGroup,
 } from '../src/core/sync.js';
 import { pairErrorMessage, handlePair } from '../src/commands/pair.js';
+import { handleWhoami } from '../src/commands/whoami.js';
+import { handleSync } from '../src/commands/sync.js';
 
 function createTestKeypair() {
   const { privateKey, publicKey } = crypto.generateKeyPairSync('ed25519');
@@ -590,5 +592,164 @@ describe('pair & decide integration', () => {
     } finally {
       fs.rmSync(repoDir, { recursive: true, force: true });
     }
+  });
+
+  it('pair with no token when already paired prints message and changes nothing', async () => {
+    const kp = createTestKeypair();
+    saveConfig({
+      apiKey: 'SECRET_KEY_ABC',
+      apiUrl: 'https://api.anchorgit.com',
+      username: 'alice',
+      workstationGuid: 'ws-keep-123',
+      publicKeyHex: kp.publicKeyHex,
+      privateKeyHex: kp.privateKeyHex,
+      keyStorage: 'file',
+      pairedAt: '2026-12-01T00:00:00.000Z',
+    });
+
+    vi.spyOn(process, 'exit').mockImplementation((() => {
+      throw new Error('EXIT_0');
+    }) as never);
+    const logs: string[] = [];
+    vi.spyOn(console, 'log').mockImplementation((m?: unknown) => logs.push(String(m ?? '')));
+
+    await expect(handlePair(undefined)).rejects.toThrow('EXIT_0');
+    expect(logs.join('\n')).toContain('Already paired as @alice (https://api.anchorgit.com). To re-pair, run: anchor pair <api-key>');
+    expect(getConfig().pairedAt).toBe('2026-12-01T00:00:00.000Z');
+    expect(getConfig().workstationGuid).toBe('ws-keep-123');
+  });
+
+  it('pair --no-history only marks records after server chain_head; previously synced decision + later commit_link sends in full', async () => {
+    const kp = createTestKeypair();
+    const d0 = hashedDecision('11111111-1111-4111-8111-111111111111', 'GENESIS', kp.privateKeyHex);
+    const c1 = hashedCommitLink('22222222-2222-4222-8222-222222222222', d0.record_hash, d0.id, kp.privateKeyHex);
+    writeLedgerAtomic([d0]);
+    saveConfig({
+      apiKey: 'tok_old',
+      username: 'alice',
+      workstationGuid: 'ws-guid-123',
+      publicKeyHex: kp.publicKeyHex,
+      privateKeyHex: kp.privateKeyHex,
+      keyStorage: 'file',
+    });
+    updateSyncState({ server_head: d0.record_hash });
+
+    const decidePosts: Array<Record<string, unknown>> = [];
+    const srv = await startMockServer((req, res) => {
+      if (req.url === '/api/v1/pair') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'paired', workstation_guid: 'ws-guid-123', chain_head: d0.record_hash, username: 'alice' }));
+        return;
+      }
+      if (req.url.startsWith('/api/v1/chain_head')) {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ chain_head: d0.record_hash, chain_epoch: 1 }));
+        return;
+      }
+      if (req.url === '/api/v1/decide') {
+        decidePosts.push(req.body.decision as Record<string, unknown>);
+        res.writeHead(201, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'recorded' }));
+        return;
+      }
+      res.writeHead(500);
+      res.end('{}');
+    });
+    servers.push(srv);
+    process.env.ANCHORGIT_API_URL = srv.url;
+    saveConfig({ apiUrl: srv.url });
+
+    vi.spyOn(process, 'exit').mockImplementation((() => {
+      throw new Error('EXIT_0');
+    }) as never);
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+
+    // Re-pair with --no-history when d0 is already synced
+    await expect(handlePair('tok_new', { noHistory: true })).rejects.toThrow('EXIT_0');
+    expect(readSyncState().local_only).not.toContain(d0.record_hash);
+
+    // Later commit_link targeting d0 is appended and synced -> must go to /api/v1/decide in full
+    writeLedgerAtomic([d0, c1]);
+    const syncRes = await runSyncQueue();
+    expect(syncRes.blocked).toBeNull();
+    expect(syncRes.sent).toBe(1);
+    expect(decidePosts).toHaveLength(1);
+    expect(decidePosts[0].record_type).toBe('commit_link');
+    expect(decidePosts[0].target_decision_id).toBe(d0.id);
+  });
+
+  it('whoami omits profile link when unsynced or private, and prints no Decision Graph', async () => {
+    const kp = createTestKeypair();
+    const d0 = hashedDecision('dec-whoami', 'GENESIS', kp.privateKeyHex);
+    writeLedgerAtomic([d0]);
+    saveConfig({
+      apiKey: 'tok',
+      apiUrl: 'https://api.anchorgit.com',
+      username: 'alice',
+      workstationGuid: 'ws-1',
+      publicKeyHex: kp.publicKeyHex,
+      privateKeyHex: kp.privateKeyHex,
+      keyStorage: 'file',
+    });
+
+    vi.spyOn(process, 'exit').mockImplementation((() => {
+      throw new Error('EXIT_0');
+    }) as never);
+    const logs: string[] = [];
+    vi.spyOn(console, 'log').mockImplementation((m?: unknown) => logs.push(String(m ?? '')));
+
+    await expect(async () => handleWhoami()).rejects.toThrow('EXIT_0');
+    expect(logs.join('\n')).not.toContain('anchorgit.com/p/alice');
+    expect(logs.join('\n')).not.toContain('Decision Graph');
+  });
+});
+
+describe('network error classification & last_error reporting', () => {
+  it('maps each network failure type to its code and never leaks API key', async () => {
+    expect(classifyNetworkError(Object.assign(new Error('getaddrinfo ENOTFOUND x'), { code: 'ENOTFOUND' }))).toBe('dns');
+    expect(classifyNetworkError(Object.assign(new Error('Aborted'), { name: 'AbortError' }))).toBe('timeout');
+    expect(classifyNetworkError(Object.assign(new Error('TLS fail'), { cause: { code: 'UNABLE_TO_VERIFY_LEAF_SIGNATURE' } }))).toBe('tls');
+    expect(classifyNetworkError(Object.assign(new Error('fetch failed'), { cause: { code: 'ECONNREFUSED' } }))).toBe('refused');
+    expect(classifyNetworkError(Object.assign(new Error('fetch failed'), { cause: { message: 'unexpected redirect' } }))).toBe('redirect');
+    expect(classifyNetworkError(new Error('something else'))).toBe('other');
+
+    const redirectSrv = await startMockServer((_req, res) => {
+      res.writeHead(302, { Location: 'https://other.example/' });
+      res.end();
+    });
+    servers.push(redirectSrv);
+
+    const kp = createTestKeypair();
+    writeLedgerAtomic(chainOf(1, kp.privateKeyHex));
+    saveConfig({
+      apiKey: 'SUPER_SECRET_API_KEY_XYZ',
+      apiUrl: redirectSrv.url,
+      username: 'tester',
+      workstationGuid: 'ws-net-test',
+      publicKeyHex: kp.publicKeyHex,
+      privateKeyHex: kp.privateKeyHex,
+      keyStorage: 'file',
+    });
+
+    const redirectRes = await getChainHead('ws-net-test');
+    expect(redirectRes).toEqual({ status: 0, body: { error: 'redirect' } });
+
+    const syncRes = await runSyncQueue();
+    expect(syncRes.exitCode).toBe(1);
+    expect(syncRes.lines.join('\n')).toContain('Cloud unreachable (redirect). Will retry later.');
+    expect(syncRes.lines.join('\n')).not.toContain('SUPER_SECRET_API_KEY_XYZ');
+
+    const state = readSyncState();
+    expect(state.last_error).toBe('redirect');
+    expect(state.last_attempt_at).toBeTruthy();
+
+    vi.spyOn(process, 'exit').mockImplementation((() => {
+      throw new Error('EXIT_0');
+    }) as never);
+    const statusLogs: string[] = [];
+    vi.spyOn(console, 'log').mockImplementation((m?: unknown) => statusLogs.push(String(m ?? '')));
+    await expect(handleSync({ status: true })).rejects.toThrow('EXIT_0');
+    expect(statusLogs.join('\n')).toContain('Last error: redirect');
+    expect(statusLogs.join('\n')).not.toContain('SUPER_SECRET_API_KEY_XYZ');
   });
 });

@@ -62,6 +62,7 @@ export interface SyncRunResult {
 
 interface RunCtx extends SyncRunResult {
   retryLater: boolean;
+  lastError?: string;
 }
 
 /* ------------------------------------------------------------------ */
@@ -338,7 +339,7 @@ type Outcome =
   | { kind: 'ok' }
   | { kind: 'conflict' }
   | { kind: 'block'; reason: string }
-  | { kind: 'backoff'; retryAfterSec?: number };
+  | { kind: 'backoff'; retryAfterSec?: number; errorCode: string };
 
 function errorCode(body: Record<string, unknown>): string {
   const raw = body.error ?? body.code;
@@ -349,6 +350,17 @@ function errorCode(body: Record<string, unknown>): string {
     code = (raw as { code: string }).code;
   }
   return code.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 40) || 'unknown';
+}
+
+function networkLastError(body: Record<string, unknown>): string {
+  const code = errorCode(body);
+  if (code === 'redirect' || code === 'insecure_url') {
+    return code;
+  }
+  if (code === 'dns' || code === 'timeout' || code === 'tls' || code === 'refused' || code === 'other') {
+    return `network:${code}`;
+  }
+  return 'network:other';
 }
 
 function parseRetryAfter(res: ApiResponse): number | undefined {
@@ -392,29 +404,41 @@ function classify(res: ApiResponse, endpoint: Endpoint): Outcome {
     return { kind: 'block', reason: `rejected:${errorCode(res.body)}` };
   }
   if (s === 429) {
-    return { kind: 'backoff', retryAfterSec: parseRetryAfter(res) };
+    return { kind: 'backoff', retryAfterSec: parseRetryAfter(res), errorCode: 'http_429' };
   }
-  if (s === 0 || s >= 500) {
-    return { kind: 'backoff' };
+  if (s === 0) {
+    return { kind: 'backoff', errorCode: networkLastError(res.body) };
+  }
+  if (s >= 500) {
+    return { kind: 'backoff', errorCode: `http_${s}` };
   }
   return { kind: 'block', reason: `rejected:http_${s}` };
 }
 
-function scheduleBackoff(retryAfterSec?: number): void {
+function scheduleBackoff(errCode: string, retryAfterSec?: number): void {
   const prev = Number(stateSnapshot().backoff_ms) || 0;
   let ms = prev > 0 ? Math.min(prev * 2, BACKOFF_CAP_MS) : BACKOFF_START_MS;
   if (retryAfterSec && retryAfterSec > 0) {
     ms = Math.min(Math.max(ms, retryAfterSec * 1000), BACKOFF_CAP_MS);
   }
+  const now = new Date();
   patchState({
     backoff_ms: ms,
-    next_attempt_at: new Date(Date.now() + ms).toISOString(),
+    next_attempt_at: new Date(now.getTime() + ms).toISOString(),
+    last_error: errCode,
+    last_attempt_at: now.toISOString(),
   });
 }
 
 function stopBlocked(ctx: RunCtx, reason: string, recordHash?: string): void {
   ctx.blocked = reason as SyncBlocked;
-  patchState({ blocked: reason, rejected_record: recordHash ?? null });
+  ctx.lastError = reason;
+  patchState({
+    blocked: reason,
+    rejected_record: recordHash ?? null,
+    last_error: reason,
+    last_attempt_at: new Date().toISOString(),
+  });
 }
 
 function applyStop(ctx: RunCtx, outcome: Outcome, recordHash?: string): void {
@@ -422,12 +446,20 @@ function applyStop(ctx: RunCtx, outcome: Outcome, recordHash?: string): void {
     stopBlocked(ctx, outcome.reason, recordHash);
   } else if (outcome.kind === 'backoff') {
     ctx.retryLater = true;
-    scheduleBackoff(outcome.retryAfterSec);
+    ctx.lastError = outcome.errorCode;
+    scheduleBackoff(outcome.errorCode, outcome.retryAfterSec);
   }
 }
 
 function clearStopState(): void {
-  patchState({ blocked: null, rejected_record: null, next_attempt_at: null, backoff_ms: 0 });
+  patchState({
+    blocked: null,
+    rejected_record: null,
+    next_attempt_at: null,
+    backoff_ms: 0,
+    last_error: null,
+    last_attempt_at: new Date().toISOString(),
+  });
 }
 
 /** Call after a successful pair so a previous auth/forbidden block does not linger. */
@@ -605,7 +637,7 @@ export async function runSyncQueue(options: { background?: boolean } = {}): Prom
       if (ctx.blocked) {
         ctx.exitCode = 1;
       } else if (ctx.retryLater) {
-        out('Cloud unreachable or rate limited. Will retry later.');
+        out(`Cloud unreachable (${ctx.lastError || 'network:other'}). Will retry later.`);
         ctx.exitCode = 1;
       }
     }

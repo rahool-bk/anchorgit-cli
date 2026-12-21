@@ -184,12 +184,11 @@ export async function handleDecide(message?: string, options: DecideOptions = {}
 
     console.log(`\n🔒 Security: Zero source code transmitted. Signed via workstation keypair.`);
 
-    if (config.username) {
-      console.log(`🌐 View your Developer Profile & Decision Graph:`);
-      console.log(`   👉 https://anchorgit.com/p/${config.username}\n`);
-    } else {
+    if (!config.apiKey) {
       console.log(`💡 Tip: Pair your workstation to sync with your web dashboard:`);
       console.log(`   👉 anchor pair <your-api-key>\n`);
+    } else {
+      console.log('');
     }
 
     if ((options as any)._localOnly && fullPayload.record_hash) {
