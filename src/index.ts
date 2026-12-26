@@ -78,8 +78,11 @@ program
 program
   .command('context [path]')
   .description('Query historical decision context for a specific file or path')
-  .action((message) => {
-    handleContext(message);
+  .option('--limit <n>', 'Maximum number of decisions to show', '10')
+  .option('--since <date>', 'Only show decisions on or after this date')
+  .option('--json', 'Output results as JSON')
+  .action((targetPath, options) => {
+    handleContext(targetPath, options);
   });
 
 program

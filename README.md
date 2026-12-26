@@ -1,162 +1,228 @@
-# ⚓ AnchorGit CLI (`anchorgit`)
+# ⚓ AnchorGit CLI
 
-<p align="center">
-  <b>Local-first, tamper-evident workstation notarization and human intent engine for Git workflows.</b>
-</p>
+**A local-first, tamper-evident decision ledger for AI-assisted Git workflows.**
 
-<p align="center">
-  <a href="https://opensource.org/licenses/Apache-2.0"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"></a>
-  <a href="https://www.npmjs.com/package/anchorgit-cli"><img src="https://img.shields.io/badge/npm-v1.0.0-emerald.svg" alt="npm version"></a>
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
+[![npm version](https://img.shields.io/npm/v/anchorgit-cli.svg)](https://www.npmjs.com/package/anchorgit-cli)
+[![Node.js](https://img.shields.io/badge/node-%3E%3D18.0.0-brightgreen.svg)](https://nodejs.org)
 
-  <a href="https://node.js.org"><img src="https://img.shields.io/badge/node-%3E%3D18.0.0-brightgreen.svg" alt="Node.js"></a>
-</p>
+> **Status: early stage.** The CLI works fully offline. Cloud sync is optional and only runs after you pair with an AnchorGit account.
 
 ---
 
-## 💡 Why AnchorGit?
+## Why AnchorGit?
 
-AI writes code at lightspeed. **AnchorGit proves why you built it.**
+AI writes code quickly. The reasons behind the changes often disappear.
 
-Git records *what* changed in your source code. AnchorGit notarizes *why* it changed—attaching tamper-evident trade-off rationale, architectural intent, and workstation-bound signatures to your commits **without ever exposing your raw source code**.
-
-> **Security model:** Signatures are workstation-local. They prove the record was produced on a specific machine and has not been altered since — they do not constitute third-party notarization or non-repudiation.
+Git records *what* changed. AnchorGit records *why* it changed: the trade-off, the architectural intent, the AI course correction. It stores that rationale next to a hash of your diff, in a local ledger you control, without transmitting your source code.
 
 ```
-+------------------+       +----------------------+       +-----------------------+
-| Local Git Diff   | --->  | Local SHA-256 Hash   | --->  | Hardware HMAC Sign    |
-+------------------+       +----------------------+       +-----------+-----------+
-                                                                      |
-                                    Zero Source Code Transmitted      v
-                                                          +-----------------------+
-                                                          | Local Decision Log    |
-                                                          | ~/.anchor/ledger.json |
-                                                          +-----------------------+
+Local Git diff -> SHA-256 hash -> signed record -> local ledger (~/.anchor/ledger.json)
 ```
 
 ---
 
-## ⚡ Quickstart
+## Quickstart
 
-### 1. Installation
-
-Install globally using `npm`:
+### 1. Install
 
 ```bash
 npm install -g anchorgit-cli
 ```
 
-Or run directly with `npx`:
+Or try it without installing:
 
 ```bash
-npx anchorgit --help
+npx -p anchorgit-cli anchor --help
 ```
 
-### 2. Pair Your Workstation
-
-To initialize your local workstation identity, run the following command:
+### 2. Create your workstation identity
 
 ```bash
 anchor pair
 ```
 
-Or use your API Key (when Web Studio is connected)
+This creates a signing key for this workstation. The private key is stored in your OS keychain when one is available, otherwise in a file readable only by you (`0600`), and every record states which. Settings go to `~/.anchor/config.json`.
+
+To connect an AnchorGit account for optional cloud sync, pass an API key:
 
 ```bash
 anchor pair YOUR_API_KEY
 ```
 
-This derives a local hardware fingerprint, generates a secure salt, and persists config locally to `~/.anchor/config.json`.
+### 3. Record a decision
 
-### 3. Record an Architectural Decision
-
-Log architectural trade-offs or steering decisions directly alongside your working directory changes:
+Run it in a Git repository with changes in your working tree:
 
 ```bash
-anchor decide "Refactored auth token rotation to use Redis instead of in-memory store"
+anchor decide "Moved session storage to Redis: the Postgres pool was saturating"
+```
+
+### 4. Use it
+
+```bash
+anchor log                 # your local decision history
+anchor context src/auth    # decisions that touched a file or folder
+anchor pr                  # Markdown decision brief for a pull request
+anchor standup             # summary of recent decisions
 ```
 
 ---
 
-### 💡 When to Notarize (`anchor decide`)
+## What to record
 
-Reserve `anchor decide` for high-leverage inflection points:
+Use `anchor decide` for the decisions you will want to explain later.
 
-* **🟢 Do Notarize:** Architectural trade-offs, AI course corrections, security shifts, breaking schema changes.
-* **🔴 Skip:** Typo fixes, CSS tweaks, linting, or routine dependency bumps.
+- **Record:** architectural trade-offs, AI course corrections, security changes, breaking schema changes.
+- **Skip:** typo fixes, formatting, routine dependency bumps.
 
-## 💻 Command Reference
+---
+
+## Command reference
 
 | Command | Usage | Description |
 | :--- | :--- | :--- |
-| **`pair`** | `anchor pair [api-key]` | Registers workstation identity locally or with the cloud. |
-| **`decide`** | `anchor decide "<message>"` | Hashes local diffs, signs payload via workstation keypair, and syncs log. |
-| **`log`** | `anchor log` | Displays formatted local decision ledger history. |
-| **`context`** | `anchor context [path]` | Displays recent architectural decisions for a file or project. |
-| **`pr`** | `anchor pr` | Generates a Markdown Pull Request Decision Brief for reviewers. |
-| **`standup`** | `anchor standup` | Compiles recent decisions into a clean daily standup report. |
-| **`whoami`** | `anchor whoami` | Displays currently paired developer identity and public profile link. |
+| `pair` | `anchor pair [api-key]` | Creates the workstation identity. With an API key, also connects cloud sync. |
+| `decide` | `anchor decide "<message>"` | Hashes your current diff, signs a record, and appends it to the local ledger. |
+| `log` | `anchor log` | Shows the local ledger, including sync status per record. |
+| `context` | `anchor context [path]` | Shows recent decisions for a file or folder. Works offline. |
+| `pr` | `anchor pr` | Generates a Markdown decision brief for a pull request. |
+| `standup` | `anchor standup` | Summarizes recent decisions for a standup. |
+| `sync` | `anchor sync` / `anchor sync --status` | Sends pending records to the cloud (if paired) or shows sync status. |
+| `whoami` | `anchor whoami` | Shows your workstation identity and pairing status. |
+
+### `anchor decide` options
+
+- `-c, --category <type>`: category of the decision (for example `architecture`, `ai-steering`, `security`; default `architecture`).
+- `-d, --deliberation <seconds>`: how long you deliberated, in seconds (self-reported; default `0`).
+- `--dry-run`: print the exact record that would be stored, without saving or sending anything.
+
+### `anchor context` options
+
+- `--limit <n>`: maximum decisions to show (default `10`).
+- `--since <date>`: only decisions on or after this date.
+- `--json`: machine-readable output.
+
+### `anchor pair` options
+
+- `--send-history`: when pairing with existing local records, send them in full.
+- `--no-history`: keep existing local records private (only hash links are sent).
 
 ---
 
-### 🎛️ `anchor decide` Options
+## What leaves your machine
 
-* `-c, --category <type>` — Category of decision (e.g. `architecture`, `ai-steering`, `security`; default: `architecture`).
-* `-d, --deliberation <seconds>` — Deliberation focus time in seconds (default: `0`).
-* `--dry-run` — Print the exact zero-knowledge JSON payload to stdout without sending.
+AnchorGit is designed so your source code stays local. Everything works offline. Nothing is sent unless you pair with an API key.
 
----
+**Never transmitted:** source code, diffs, ASTs, file contents, environment variables.
 
-## 🛡️ Security Model & Tamper-Evidence Guarantee
+**Sent when cloud sync is enabled:**
 
-Built for security-conscious teams and audit-aware developers:
+- the decision text, after best-effort redaction of common secret patterns
+- file paths of the changed files
+- line counts (added and deleted)
+- the SHA-256 hash of the diff and a patch identifier
+- the commit and base commit SHA, and the branch name
+- timestamps, a workstation identifier, and whether the key is in the keychain or a file
+- hashes that link each record to the previous one, and the signature
+- at pairing: the public key, hostname, operating system and architecture
 
-* **Zero Source Code Ingestion:** AnchorGit **never** reads, transmits, or stores raw source code or environment secrets.
-* **Local SHA-256 Hashing:** Diffs are parsed strictly on your local machine, hashed into `diff_sha256`, and discarded immediately.
-* **Workstation-Bound Signatures:** Decision payloads are cryptographically signed using a keypair stored in your OS keychain, bound to this machine.
-* **Tamper-Evidence (not non-repudiation):** Signatures prove a record has not been altered since signing on this workstation. They do not constitute third-party notarization.
-* **Inspect Payloads (`--dry-run`):** Inspect the exact JSON output before any network call occurs:
+File paths and decision text can themselves be sensitive. Redaction is best effort, so do not type credentials or private data into a decision.
+
+**Control what is shared.** Records you choose not to share (and any local history you keep private when pairing) are sent only as hashes, never their content.
+
+Inspect a record before anything is stored or sent:
 
 ```bash
-anchor decide "Auditing security payload" --dry-run
+anchor decide "Auditing the payload" --dry-run
 ```
 
 ```json
 {
-  "id": "4a4303c8-925d-4206-a691-1194ea140874",
-  "workstation_guid": "7bfd571acc9886bc3fae5a99888bbde8",
-  "timestamp": "2026-09-11T06:51:11.439Z",
-  "decision_summary": "Auditing security payload",
+  "record_type": "decision",
+  "id": "2b9f0c1e-0000-4000-8000-000000000000",
+  "workstation_guid": "3fa9...c1",
+  "timestamp": "2026-12-25T12:38:35.346Z",
+  "decision_summary": "Auditing the payload",
   "category": "architecture",
-  "commit_sha": "7f97135c5cc93b9016ebd408a621519b4a312fb8",
+  "commit_sha": "uncommitted",
+  "base_commit_sha": "ad3f09da...",
+  "patch_id": "e1ac1a53...",
   "branch": "main",
   "lines_added": 30,
   "lines_deleted": 24,
-  "diff_sha256": "936a849f40f174bc4c28202ecfd37563337148d15c484577649d38d90980efd8",
-  "affected_files": [
-    "src/index.ts"
-  ],
+  "diff_sha256": "383f37fb...",
+  "affected_files": ["src/index.ts"],
   "deliberation_seconds": 0,
   "deliberation_source": "cli_user_declared",
-  "ed25519_signature": "base64encodedSignatureHere..."
+  "key_storage": "keychain",
+  "parent_record_hash": "2d2368ab...",
+  "ed25519_signature": "yUcpLzNP...",
+  "record_hash": "83391cae..."
 }
 ```
 
----
-### 🚀 Roadmap: AnchorGit Web Studio & Team Sync
-The anchorgit-cli is intentionally local-first and 100% functional offline using ~/.anchor/ledger.json.
-
-We are actively building the AnchorGit Web Studio (anchorgit.com) to bring team-level capabilities:
-
-Automated Cloud Sync: Background synchronization of local ledger.json entries to team dashboards.
-
-Hardware-Bound Verification: Visual cryptographic proof cards and tamper-detection badges — supporting evidence for SOC 2 and ISO 27001 audit reviews (not a certification or compliance guarantee).
-
-Temporal Knowledge Graph: Interactive visual maps showing how architectural decisions evolve across branches and repositories.
+(Values shortened for readability.) When the commit lands, AnchorGit adds a separate signed record linking the decision to the commit; the original record is never edited.
 
 ---
 
-### ⚖️ Patent & License
+## What the signature does and does not mean
 
-**Patent Status:** Patent Pending (Application No. 202621068620)
+Each record is signed with a key that stays on your workstation. Records are chained, so editing, deleting or reordering earlier records in the local ledger is detectable. When you sync, the service checks the signatures and records when it received each record.
 
-**License:** Distributed under the Apache 2.0 License.
+This makes the ledger **tamper-evident**. It does **not**:
+
+- prove who wrote the code, or whether AI was used
+- prove that anyone reviewed the change
+- act as third-party notarization or legal non-repudiation
+- protect against someone who controls your account or workstation and signs new records
+
+Fields such as deliberation time and its source are **self-reported**. The time inside a record comes from your machine; the time the service received it is the one to rely on.
+
+AnchorGit is supporting evidence for your own engineering records. It is not a compliance certification and does not by itself satisfy any audit control.
+
+---
+
+## Configuration
+
+| Variable | Effect |
+| :--- | :--- |
+| `ANCHOR_HOME` | Use a different directory instead of `~/.anchor` |
+| `ANCHOR_NO_KEYCHAIN=1` | Store the key in a `0600` file instead of the OS keychain |
+| `ANCHOR_NO_BACKGROUND_SYNC=1` | Never start a background sync (it is also off when `CI=true`) |
+| `ANCHORGIT_API_URL` | Use a different API endpoint (`https` required, except `localhost`) |
+
+Cloud sync runs as a short-lived background process after a command and never delays or fails the command. If the network is down, records stay in the local ledger and sync later.
+
+---
+
+## Known limitations
+
+- Linux needs a Secret Service (libsecret) for keychain storage; otherwise a protected file is used and recorded as such.
+- File permission protection is weaker on Windows.
+- There is no key rotation or recovery yet. If you lose the key, a new workstation identity starts a new chain.
+- Redaction of secrets in decision text is best effort.
+- The local ledger is a plain JSON file. Anyone with access to your machine can read it.
+- Tested mainly on Linux and macOS.
+
+---
+
+## Roadmap
+
+- Evidence export for audit review
+- Team views and search in the web studio
+- Key rotation and recovery
+
+Plans may change.
+
+---
+
+## Security
+
+Report vulnerabilities privately by email rather than opening a public issue: **security@anchorgit.com** (replace with your real address before publishing).
+
+## License and patent
+
+Distributed under the Apache License 2.0.
+
+Patent pending.

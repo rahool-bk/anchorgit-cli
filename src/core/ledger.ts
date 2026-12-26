@@ -308,8 +308,8 @@ export function getResolvedDecisions(records: LedgerRecord[]): ResolvedDecision[
   const resolved: ResolvedDecision[] = [];
 
   for (const r of records) {
-    // Only return decisions (or legacy untyped records that have decision_summary)
-    if (r.record_type === 'commit_link') {
+    // Only return decisions (exclude commit_link and opaque records)
+    if (r.record_type === 'commit_link' || (r as { record_type?: string }).record_type === 'opaque') {
       continue;
     }
 
