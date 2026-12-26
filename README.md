@@ -218,7 +218,7 @@ Plans may change.
 
 ## Security
 
-Report vulnerabilities privately by email rather than opening a public issue: **security@anchorgit.com** (replace with your real address before publishing).
+Report vulnerabilities privately by email rather than opening a public issue: **founder@anchorgit.com** (replace with your real address before publishing).
 
 ## License and patent
 
