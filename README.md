@@ -66,7 +66,6 @@ anchor context src/auth    # decisions that touched a file or folder
 anchor pr                  # Markdown decision brief for a pull request
 anchor standup             # summary of recent decisions
 ```
-
 ---
 
 ## What to record
