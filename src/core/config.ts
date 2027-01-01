@@ -11,8 +11,10 @@ import { randomUUID } from 'node:crypto';
  *   NOTE: This is a declared source — the flag is self-reported by the caller.
  * - `cli_user_declared`    — Set when the user invokes `anchor decide`
  *   manually from the terminal and supplies the duration themselves.
+ * - `agent_assisted`       — Set when the user invokes `anchor decide`
+ *   with assistance from an AI agent.
  */
-export type ProvenanceSource = 'ide_passive_tracker' | 'cli_user_declared' | 'cursor_agent' | 'claude_code' | 'git_commit';
+export type ProvenanceSource = 'ide_passive_tracker' | 'cli_user_declared' | 'git_commit' | 'agent_assisted';
 
 /**
  * Key storage assurance level:

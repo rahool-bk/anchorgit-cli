@@ -8,6 +8,7 @@ import { handlePr } from './commands/pr.js';
 import { handleWhoami } from './commands/whoami.js';
 import { handleLog } from './commands/log.js';
 import { handleSync } from './commands/sync.js';
+import { handleInit } from './commands/init.js';
 import { version } from '../package.json';
 
 const program = new Command();
@@ -46,11 +47,10 @@ program
 program
   .command('decide')
   .description('Record the WHY (architectural trade-offs, design choices, or AI steering) for your current code changes')
-  .argument('[message]', 'Brief summary of why you made this change or what trade-off was accepted (optional if using --auto)')
+  .argument('<message>', 'Brief summary of why you made this change or what trade-off was accepted')
   .option('--dry-run', 'Print the exact tamper-evident JSON payload to stdout without sending anywhere')
   .option('-c, --category <type>', 'Category of decision (e.g. architecture, ai-steering, security)', 'architecture')
   .option('-d, --deliberation <seconds>', 'Deliberation focus time in seconds', '0')
-  .option('-a, --auto', 'Automatically extract decision context from local AI agent sessions') // <--- ADD THIS LINE
   .addOption(
     // Hidden flag consumed by the VS Code extension.
     // Allows the extension to attest that deliberation_seconds was recorded
@@ -64,7 +64,6 @@ program
   .addHelpText('after', `
     Examples:
       $ anchor decide "Switched session store to Redis cluster for multi-region scale"
-      $ anchor decide --auto
       $ anchor decide "Overrode LLM recommendation to use raw SQL for 10x throughput"
 
     💡 When to Notarize:
@@ -118,6 +117,22 @@ program
   .option('--status', 'Print local head, server head, pending and local-only counts')
   .action((options: { background?: boolean; status?: boolean }) => {
     handleSync(options);
+  });
+
+program
+  .command('init')
+  .description('Configure AI tool rules to prompt decision logging (requires human approval)')
+  .option('-y, --yes', 'Skip interactive confirmation prompt')
+  .option('--dry-run', 'Preview planned changes without writing any files')
+  .option('--local', 'Hide generated rule files from Git via .git/info/exclude')
+  .option('--remove', 'Remove the AnchorGit rule block from detected files')
+  .action(async (options) => {
+    try {
+      await handleInit(options);
+    } catch (err: any) {
+      console.error(`❌ ${err.message}`);
+      process.exit(1);
+    }
   });
 
 program.parse(process.argv);
