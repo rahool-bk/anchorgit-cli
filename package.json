@@ -1,6 +1,6 @@
 {
   "name": "anchorgit-cli",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Tamper-evident workstation notarization and decision logging for Git workflows.",
   "main": "dist/index.js",
   "bin": {
